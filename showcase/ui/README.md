@@ -35,8 +35,7 @@ to system fonts without it).
 | `app.js` | the dashboard: controls, main loop, text panels, auto tour |
 | `visuals.js` | the animation of each process (levitation, levitation with delay, reactor, cart-pole) |
 | `chart.js` | the live strip charts and the sparklines in the tabs |
-| `engine-adapter.js` | loads `showcase/engine` (the real trained agents); falls back per process |
-| `mock-engine.js` | a stand-in with the same API, only used if the engine folder is missing |
+| `engine-adapter.js` | loads `showcase/engine` and one simulation per process |
 | `styles.css` | the look |
 
 Setpoint changes are applied one sample after the agent's decision, the same point in the

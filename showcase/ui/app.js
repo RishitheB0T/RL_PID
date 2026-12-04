@@ -7,23 +7,25 @@ const $ = (id) => document.getElementById(id);
 
 // ---------- words shown for each process (plain language) ----------
 const STORY = {
-  cs1: { label: 'Magnetic levitation', blurb: 'An <b>unstable</b> process: if nothing acts, the output runs away exponentially (like a levitating ball dropping or flying up to the magnet). The agent keeps it at the target and re-picks the PID gains every <b>0.2 s</b>.' },
-  cs2: { label: 'Levitation with delay', blurb: 'The same unstable process, but every command arrives <b>0.4 s late</b> (dead time). Too much gain and it oscillates, too little and it runs away, so a plain P-controller only works for 1 &lt; Kp &lt; 3.3.' },
+  cs1: { label: 'Magnetic levitation', blurb: 'An <b>unstable</b> process: if nothing acts, the output runs away exponentially. The picture is an illustration (ball height = output y); the motion itself is computed exactly from G(s). The agent keeps it at the target and re-picks the PID gains every <b>0.2 s</b>.' },
+  cs2: { label: 'Levitation with delay', blurb: 'The same unstable process, but every command arrives <b>0.4 s late</b> (dead time). Too much gain and it oscillates, too little and it runs away, so a plain P-controller only works for roughly 1 &lt; Kp &lt; 3.3.' },
   cs3: { label: 'Runaway reactor', blurb: "The original paper's hardest case: a slow unstable process (time in minutes). Here the authors' agent overshot by <b>99.7 %</b> and took 58 min to settle; this agent's step test gives <b>25 %</b> and 7 min." },
-  pendulum: { label: 'Inverted pendulum', blurb: 'A pole balanced upright on a cart: the classic unstable mechanical system. One PID on the tilt drives the cart force, and the agent re-tunes it every 0.04 s. The setpoint is a lean angle. Try <b>Heavier cart</b>: that is where the agent pulls clearly ahead of the fixed PID.' },
+  pendulum: { label: 'Inverted pendulum', blurb: 'A pole balanced upright on a cart: the classic unstable mechanical system. One PID on the tilt drives the cart force, and the agent re-tunes it every 0.04 s. The setpoint is a lean angle. At nominal settings the agent and the best fixed PID are almost equal; try <b>Cart mass +50 %</b> to see the agent adapt.' },
 };
 // best fixed PID on the Python step test (results/cs*_evaluate.txt), for the "verified" line
 const FIXED_TEST = {
   cs1: { overshoot: 19.9, settling: 2.5, ise: 0.122, iae: 0.310 },
   cs2: { overshoot: 122.6, settling: 9.6, ise: 1.933, iae: 2.678 },
   cs3: { overshoot: 56.7, settling: 9.0, ise: 1.844, iae: 3.179 },
+  pendulum: { overshoot: 15.9, settling: 0.44, ise: 1.816, iae: 0.600 },
 };
-// one-click "what if" presets per process (plant parameter changes)
+// one-click "what if" presets: exactly the robustness scenarios of the Python study
+// (ROBUSTNESS in cases/cs*.py, results/cs*_robustness.txt), so every preset has a reference result
 const PRESETS = {
-  cs1: [{ label: 'More unstable', set: { a: 1.3 } }, { label: 'Weaker actuator', set: { K: 0.7 } }],
-  cs2: [{ label: 'Longer delay', set: { delay: 0.5 } }, { label: 'More unstable', set: { a: 1.15 } }],
+  cs1: [{ label: 'Pole a = 1.2 (more unstable)', set: { a: 1.2 } }, { label: 'Gain K = 0.8', set: { K: 0.8 } }],
+  cs2: [{ label: 'Dead time 0.5 s', set: { delay: 0.5 } }, { label: 'Gain K = 0.8', set: { K: 0.8 } }],
   cs3: [{ label: 'Pole +20 %', set: { pole: 1.2 } }, { label: 'Gain −20 %', set: { K: 0.8 } }],
-  pendulum: [{ label: 'Heavier cart', set: { mCart: 1.8 } }, { label: 'Longer pole', set: { length: 0.8 } }],
+  pendulum: [{ label: 'Cart mass +50 %', set: { mCart: 1.5 } }, { label: 'Pole length +20 %', set: { length: 0.6 } }],
 };
 const WINDOW = { cs1: 20, cs2: 30, cs3: 120, pendulum: 12 };
 const SPEEDS = [0.25, 0.5, 1, 2, 4];
@@ -31,14 +33,13 @@ const SPEEDS = [0.25, 0.5, 1, 2, 4];
 const S = { sims: {}, order: [], active: null, paused: false, speed: 1, compare: true, tour: null, deadTimer: {}, lastEvents: {} };
 
 // ---------- start ----------
-const { sims, mocked, order } = await loadSims({ compare: true });
+const { sims, failed, order } = await loadSims({ compare: true });
 S.sims = sims; S.order = order;
 // every process starts with a step from rest, like the Python step test
 for (const id of order) { const sm = sims[id]; sm.step(); if (sm.info.kind !== 'pendulum') alignedSetpoint(sm, sm.info.testStep ?? 1); else sm.disturb('kick', sm.info.disturbances?.kick ?? 3); }
-$('mockBadge').hidden = !Object.keys(mocked).length;
-$('mockBadge').textContent = Object.values(mocked).some(v => v.startsWith('mock')) ? 'mock engine' : 'pendulum model: training';
-if (Object.keys(mocked).length) $('mockBadge').title = Object.entries(mocked).map(([k, v]) => `${k}: ${v}`).join('\n');
-const canCompare = (id) => !(mocked[id] || '').startsWith('fixed');
+$('mockBadge').hidden = !Object.keys(failed).length;
+$('mockBadge').textContent = 'model not loaded: ' + Object.keys(failed).join(', ');
+$('mockBadge').title = Object.entries(failed).map(([k, v]) => `${k}: ${v}`).join('\n');
 
 const stage = new Stage($('stage'));
 const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
@@ -79,7 +80,7 @@ function switchTo(id) {
   S.active = id;
   const sim = sims[id], info = sim.info, idx = order.indexOf(id);
   document.querySelectorAll('.proc-tab').forEach(t => t.classList.toggle('active', t.dataset.id === id));
-  $('procEyebrow').textContent = `Process ${idx + 1} of ${order.length} · ${STORY[id]?.label || ''}${mocked[id] ? (mocked[id].startsWith('fixed') ? ' · fixed PID for now' : ' · mock') : ''}`;
+  $('procEyebrow').textContent = `Process ${idx + 1} of ${order.length} · ${STORY[id]?.label || ''}`;
   const nm = info.name.replace(/^(Easy|Medium|Hard):\s*/, ''); $('procName').textContent = nm[0].toUpperCase() + nm.slice(1);
   $('procTf').textContent = info.tf;
   $('procBlurb').innerHTML = STORY[id]?.blurb || '';
@@ -115,7 +116,7 @@ function switchTo(id) {
   $('noiseSlider').step = info.kind === 'pendulum' ? 0.001 : 0.0025;
   $('noiseSlider').value = sim.noise ?? 0;
   $('noiseOut').textContent = (+$('noiseSlider').value).toFixed(3);
-  if (canCompare(id)) sim.setCompare?.(S.compare);
+  sim.setCompare(S.compare);
   updateSetpointUI(); fill($('noiseSlider'));
   renderVerified();
   S.lastEvents[id] = sim.events?.length ?? 0;
@@ -160,7 +161,7 @@ function bindControls() {
   $('kickDown').onclick = () => kick(-1);
   $('noiseSlider').oninput = (e) => { sims[S.active].setNoise(+e.target.value); $('noiseOut').textContent = (+e.target.value).toFixed(3); fill(e.target); };
   $('plantReset').onclick = () => { const s = sims[S.active]; s.resetParams ? s.resetParams() : s.info.params.forEach(p => s.setParam(p.key, p.default)); switchTo(S.active); };
-  $('compareToggle').onchange = (e) => { S.compare = e.target.checked; for (const id of order) if (canCompare(id)) sims[id].setCompare?.(S.compare); };
+  $('compareToggle').onchange = (e) => { S.compare = e.target.checked; for (const id of order) sims[id].setCompare(S.compare); };
   $('howBtn').onclick = () => openHow(true);
   $('howClose').onclick = () => openHow(false);
   $('howModal').onclick = (e) => { if (e.target.id === 'howModal') openHow(false); };

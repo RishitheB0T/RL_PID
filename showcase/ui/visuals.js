@@ -43,6 +43,10 @@ export class Stage {
     if (id === 'cs1' || id === 'cs2') this.maglev(f, id === 'cs2');
     else if (id === 'cs3') this.reactor(f);
     else this.pendulum(f);
+    if (id !== 'pendulum') {   // CS1-3 are transfer functions: the picture only shows y, say so
+      ctx.font = '11px "IBM Plex Sans", sans-serif'; ctx.fillStyle = C.dim; ctx.textAlign = 'right'; ctx.textBaseline = 'alphabetic';
+      ctx.fillText('illustration · y computed exactly from G(s)', W - 12, H - 10);
+    }
     this.fx = this.fx.filter(e => (e.t += wallDt) < 0.9);
   }
 

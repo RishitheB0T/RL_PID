@@ -1,0 +1,293 @@
+# How the showcase works (viva guide)
+
+This page explains every choice in the browser showcase (`showcase/`) in plain words, so that each
+one can be defended in front of a panel. Short version:
+
+> The browser runs **the same maths as the Python project**, with **the same trained networks**,
+> and a script proves the numbers match Python to about one part in a million. The pictures only
+> *draw* the output; they never change it.
+
+---
+
+## 1. The three parts
+
+| Part | Folder | What it does |
+|---|---|---|
+| Engine | `showcase/engine/` | Simulates the four processes, runs the PID and the trained agent, scores the response. Plain JavaScript, no libraries. |
+| Models | `showcase/models/` | The trained agents, exported from the Python `.zip` files to JSON (weights, input scaling, gain mapping). |
+| Dashboard | `showcase/index.html`, `showcase/ui/` | Draws the animation, the plots and the scoreboard, and turns button clicks into engine calls. |
+
+**Why a web page?** It runs on any laptop with a browser: no Python environment, no install, no
+internet needed after loading. That makes it safe for a viva or an expo stand.
+
+**Why no libraries?** Every line can be read and explained. The plots and animations are drawn
+directly on an HTML `<canvas>`.
+
+---
+
+## 2. How a process is simulated
+
+Each process is simulated **one sample at a time**, exactly like `core/env.py`. In a sample:
+
+1. The sensor reads the output (plus noise, if the noise slider is on).
+2. Every 2nd sample, the agent picks new PID gains.
+3. The PID computes the control input `u`.
+4. The process moves forward one sample with that `u`.
+
+### CS1, CS2, CS3: unstable first-order processes
+
+All three have the form `G(s) = K e^(-θs) / (s − a)` with `a > 0`. A positive pole means the
+output grows like `e^(at)` when nothing holds it: that is what "unstable" means.
+
+They are simulated with the **exact discrete-time solution** for a control input that is held
+constant over the sample. This is called a zero-order hold. It is the same formula as
+`cases/cs1.py`:
+
+```
+y[k+1] = A·y[k] + B·u[k − d]      A = e^(a·dt),   B = K·(e^(a·dt) − 1)/a,   d = θ/dt
+```
+
+**Why exact and not a numerical method like Euler?** For a first-order process the exact answer
+is one line of maths, so it has zero integration error. It is also what Python does, so both give
+the same numbers.
+
+| | dt | Pole a | Gain K | Dead time θ | Where it comes from |
+|---|---|---|---|---|---|
+| CS1 | 0.1 s | 1 | 1 | 0 | the paper's case study 1 |
+| CS2 | 0.1 s | 1 | 1 | 0.4 s (d = 4 samples) | a standard benchmark for unstable processes with dead time |
+| CS3 | 1 min | 1/3.1 | 0.0247 | 0 | the authors' case study 3 |
+
+- **CS2's dead time** is a queue of the last 4 control inputs. Each input waits 4 samples before
+  it reaches the process. In Java terms, it is a `Queue<Double>`. The animation draws this queue
+  as pulses travelling down the cable.
+- **CS3** uses only the strictly proper part of the authors' transfer function. The authors'
+  own simulation code leaves out the direct term `D`, so this is the process their published
+  results were actually obtained on. Replaying their recorded gains through our model reproduces
+  their saved trajectory (see `REPORT.md`).
+
+### The inverted pendulum (CS4)
+
+A pole hinged on a cart. These are the standard cart-pole equations of motion, the same ones as
+gymnasium's CartPole-v1: cart 1 kg, pole 0.1 kg, half-length 0.5 m, g = 9.8 m/s².
+
+```
+temp  = (F − friction·v + m·l·w²·sinφ) / (M + m)
+alpha = (g·sinφ − cosφ·temp) / (l·(4/3 − m·cos²φ/(M + m)))
+acc   = temp − m·l·alpha·cosφ / (M + m)
+```
+
+Here `φ` is the tilt, `w` the tilt rate and `v` the cart speed.
+
+- **Integration method: RK4** (4th-order Runge–Kutta), one step per 0.02 s sample, with the
+  force held over the sample. This process is nonlinear (it has `sin φ` and `cos φ`), so there is
+  no exact one-line solution. RK4 is the standard accurate method for this, and Python
+  (`cases/cs4.py`) uses the same one, so the numbers agree.
+- **What is controlled:** the tilt `φ`, in degrees. One PID on the tilt sets the cart force,
+  `F = −u`. The minus sign is there because, to make the pole lean further right, the cart has to
+  move left underneath it.
+- **The cart is not position-controlled.** That keeps it a single PID loop, the same structure
+  as the other three processes. The cart therefore rolls away over time, so the animation's
+  camera follows the cart and the ruler scrolls.
+- **The setpoint is a lean angle.** 0° means balance upright. Holding a lean makes the cart keep
+  accelerating, like a Segway.
+
+---
+
+## 3. The PID
+
+This is a line-by-line port of `core/pid.py`:
+
+- `P = Kp·(r − y)`
+- `I` = the running sum of `Ki·e·dt`, kept within the actuator limit. This is anti-windup: it
+  stops the integral growing while the actuator is already at its limit.
+- `D = −Kd·(y − y_prev)/dt`. The derivative is taken **on the measurement, not on the error**, so
+  a setpoint jump does not cause a sudden spike in `u` (a "derivative kick").
+- `u = P + I + D`, then clipped to ±100 (±10 N for the pendulum).
+- `Ki = Kp/(τi + 0.01)` and `Kd = Kp·τd`. These are the paper's formulas; the `+0.01` avoids
+  dividing by zero.
+
+---
+
+## 4. The agent in the browser
+
+The networks were trained in Python with Stable-Baselines3 PPO. For the browser,
+`showcase/tools/export_models.py` copied out everything the trained agent uses to make a
+decision. **No retraining or approximation is involved.**
+
+1. **Inputs:** the setpoint, the output now and the output one sample ago. These are exactly the
+   agent's observation in `core/env.py`.
+2. **Input scaling:** `(x − mean)/√(var + 1e-8)`, clipped to ±10, using the saved `VecNormalize`
+   statistics.
+3. **Network:** 3 inputs, then 64 tanh units, then 64 tanh units, then 3 outputs. The output used
+   is the action **mean**, which is PPO's deterministic action at test time. It is then clipped
+   to −1…+1.
+4. **Sliders to gains (the "anchor" mapping of `improved_v6b`):** slider value 0 gives the best
+   fixed PID exactly.
+   - `Kp = Kp0·2^a1`, so Kp ranges from half to double.
+   - `τi = τi0·3^a2`, so τi ranges from a third to three times.
+   - `τd = max(0, τd0 + a3·span)`.
+
+The arithmetic is done in 32-bit floats (`Math.fround`), like PyTorch, so the results match to
+rounding.
+
+---
+
+## 5. Proof that it matches Python
+
+`node showcase/engine/verify.mjs` replays Python reference runs and compares every sample.
+Each reference run (exported to `showcase/models/ref/`) is a step test with the agent, a step
+test with the fixed PID, and a scripted scenario. The scenario contains setpoint changes, a kick,
+a load disturbance and a change to the process parameters.
+
+| Process | Largest difference, output y | Step test (JS = Python): overshoot / settling / ISE |
+|---|---|---|
+| CS1 | below 1e-6 | 15.1 % / 0.9 s / 0.106 |
+| CS2 | 1.4e-8 | 83.2 % / 5.7 s / 1.214 |
+| CS3 | 2.0e-8 | 25.1 % / 7 min / 1.122 |
+| Pendulum | 1.3e-8 | 16.1 % / 0.46 s / 1.803 |
+
+The tiny differences come from float rounding. The metrics agree to all printed digits.
+
+---
+
+## 6. Timing and the clock
+
+- **The engine has no clock of its own.** The page calls it from the browser's frame loop and
+  advances `wall-clock time × speed` worth of samples. The speed buttons only change how many
+  samples run per real second. The maths does not change.
+- **Default playback speed:** 1× for CS1 and the pendulum, 2× for CS2, 10× for CS3. CS3's time
+  unit is minutes, so at 1× a single step response would take several real minutes to watch.
+- **Smooth animation:** CS1 has only 10 samples per second, so the *drawing* slides between
+  samples. The plots and the scoreboard always use the raw samples; only the picture is smoothed.
+- **Switching processes:** the process you leave is paused exactly where it is, and nothing is
+  lost. That is why switching is instant.
+
+### Why a setpoint change waits up to one sample
+
+The agent picks new gains every 2 samples. In training and in the Python step test, a setpoint
+change always landed at the same point of that 2-sample cycle: one sample after a decision.
+
+While testing the showcase we found that the agent is **sensitive to this timing**. The same step
+landing one sample earlier in the cycle gave CS1 28.7 % overshoot instead of 15.1 %, and CS3 152 %
+instead of 25 %. CS2 was not affected. The agent was simply never trained on the other timing.
+
+So the engine applies a new setpoint at the trained point of the cycle. The wait is at most one
+sample: 0.1 s for CS1 and CS2, 0.02 s for the pendulum, 1 min for CS3. Thanks to this, the
+dashboard reproduces the published numbers exactly. **This is a real limitation to mention
+honestly:** a future version should be trained with setpoint changes at random points of the
+cycle.
+
+Disturbances (kicks, load) are **not** delayed. Real disturbances arrive whenever they like, so
+that response is shown exactly as it happens.
+
+---
+
+## 7. What it is compared against, and why
+
+- **Best fixed PID (the orange "ghost").** This is the best single set of gains found by
+  `grid_search.py` for each process, using the same PID structure and the same process. The
+  agent's gain mapping is centred on exactly this PID. So the comparison measures one thing only:
+  *what is gained by re-tuning the gains live instead of fixing them*.
+  - It runs **side by side in lock-step**: the same setpoints, kicks, parameter changes and even
+    the *same noise samples* (the noise generator is seeded). Any difference on screen therefore
+    comes from the controller, not from luck.
+- **The authors' agent** (CS1 and CS3, shown in the text). Its numbers are from the paper's own
+  files: CS1 57.8 % overshoot and 1.70 s settling, CS3 99.7 % and 58 min. CS2 and the pendulum are
+  our additions, so there are no authors' numbers for them.
+
+### What the scores mean
+
+They are computed for each segment, starting from the last setpoint change or disturbance. The
+definitions are the same as `core/tools.py:score`.
+
+| Score | Plain meaning |
+|---|---|
+| Overshoot % | How far the output went past the new setpoint, as a % of the step size |
+| Settling time | Time until the output stays within ±2 % of the step size for good |
+| ISE | Sum of error² × dt. It punishes big errors heavily. |
+| IAE | Sum of \|error\| × dt. This is the total area between the output and the setpoint. |
+
+The scores use the **true** output. Sensor noise only affects what the controller sees, which is
+also how `core/env.py` scores.
+
+---
+
+## 8. Why each picture looks the way it does
+
+The rule for every picture: **one visible quantity is the output `y`**, and the picture never
+feeds anything back into the simulation.
+
+| Process | Picture | Why this picture | What maps to what |
+|---|---|---|---|
+| CS1 | ball held by an electromagnet | Magnetic levitation is the textbook example of an unstable process: without control the ball either falls or flies up to the magnet. **It is an analogy.** A real maglev is second order; CS1 is first order. The page says "illustration · y computed exactly from G(s)". | ball height = y; coil glow = \|u\| |
+| CS2 | the same, plus a long cable | It is the same process plus dead time. The cable makes the dead time *visible*: you can see that the magnet is reacting to commands sent 0.4 s ago. | each pulse on the cable = one control input still in the delay queue |
+| CS3 | reactor and thermometer | A runaway exothermic reaction is the classic unstable process in chemical engineering: the hotter it gets, the faster it heats itself. **It is an analogy**, labelled as such. | thermometer = y; flames (u > 0) or coolant (u < 0) = u |
+| Pendulum | cart and pole | This is the real physical system, drawn to scale from the simulated state. | pole angle = φ, cart position = x, arrow = cart force |
+
+**Colours.** Each signal always has the same colour on every screen: RL agent cyan, fixed PID
+orange, setpoint white dashed, control effort purple, Kp/Ki/Kd cyan/pink/green. The page itself
+is neutral grey so that only the data carries colour.
+
+**Plots.** Each plot shows a fixed time window that scrolls. The y-axis adjusts to the data but
+never cuts off a value. Dotted vertical lines mark setpoint changes and disturbances.
+
+---
+
+## 9. What each control does
+
+| Control | In the simulation |
+|---|---|
+| Setpoint slider / chips | A new setpoint (see section 6 for the one-sample timing). The range is the training range. |
+| Kick + / − | The output jumps instantly (pendulum: the tilt jumps by 3°). It is a sudden disturbance, like `live_demo.py`. |
+| Sensor noise | Gaussian noise on the *measured* output, i.e. what the PID and the agent see. |
+| Tweak the process | Changes the plant parameters live. The agent was trained only on the nominal plant, so this tests robustness to a plant that differs from the model. |
+| Preset buttons | Exactly the robustness scenarios of the Python study (`ROBUSTNESS` in `cases/cs*.py`), so each one has a reference result in `results/cs*_robustness.txt`. |
+| Race against the best fixed PID | Shows or hides the orange twin. |
+| Auto tour (T) | A scripted demo: for each process a step, a kick and a second step, then the next process. |
+
+---
+
+## 10. Honest limitations (say them before they are asked)
+
+1. **Timing sensitivity** (section 6): the agent expects setpoint changes at one point of its
+   0.2 s decision cycle.
+2. **Pendulum at nominal settings:** RL and the best fixed PID are practically equal (16.1 % vs
+   15.9 % overshoot). The agent's advantage shows when the plant changes: with the cart 50 %
+   heavier, this agent (seed 2) gets 24.2 % against 35.2 % for the fixed PID. A two-degree-of-freedom
+   fixed PID does better still at nominal settings (4.8 %), so the RL gain is about adapting to
+   change, not about beating every fixed design.
+3. **CS2 still overshoots a lot** (83 %), even though that beats the best fixed PID's 123 %. Dead
+   time on an unstable process is hard for any PID.
+4. **The pendulum cart drifts**, because only the tilt is controlled. Holding the cart's position
+   would need a second loop.
+5. **The CS1–CS3 pictures are analogies.** The numbers are exact; the drawings are illustrations.
+
+---
+
+## 11. Likely questions, short answers
+
+- **"Is the browser using the real trained agent?"** Yes. The weights and scaling were exported
+  from the trained files, and `verify.mjs` shows the browser matches Python to about 1e-6.
+- **"How is the process simulated?"** CS1 to CS3 use the exact discrete solution with a
+  zero-order hold. The pendulum uses RK4 at 0.02 s. Both are the same methods as the Python code.
+- **"Why compare with the best fixed PID?"** It is the strongest fixed-gain controller of the same
+  structure. It is also the agent's starting point, so the comparison isolates the benefit of live
+  re-tuning.
+- **"Is the race fair?"** Both controllers get identical setpoints, disturbances, parameter
+  changes and noise samples.
+- **"Why does the setpoint wait?"** See section 6. It reproduces the conditions the agent was
+  tested under, and it is a limitation we found and disclose.
+- **"Could this run on hardware?"** The same network runs on the STM32F407 board: about 0.49 ms
+  per decision at 168 MHz, with results identical to Python (see `stm32/`).
+
+---
+
+## 12. Run and check it yourself
+
+```
+cd showcase
+python -m http.server 8000        # then open http://localhost:8000
+node engine/verify.mjs            # browser maths vs Python, sample by sample
+```
+
+On Windows, `showcase/run_showcase.bat` does the first line and opens the browser.
