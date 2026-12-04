@@ -1,19 +1,30 @@
 
-# Design journey: every version, why it was made and what it gave
+# Work Done
 
-This chapter follows the project in the order the work was done: for each step, the problem, the change, the alternatives and the measured result. All versions are kept in one table in `core/versions.py`, so each can be re-trained exactly. The phases were: (1) reproduce the paper on CS1; (2) redesign the reward and gain ranges on CS1; (3) move to CS2; (4) a three-process study with targets fixed before training; then robustness studies, the STM32 port, the pendulum, the browser showcase and the multi-agent firmware (Chapters 6–9).
+## Improving the agent step by step
 
-## Phase 1: reproducing the paper (version "paper")
+This section follows the project in the order the work was done: for each step, the problem we saw, the change we made, the alternatives and the measured result. All versions are kept in one table in `core/versions.py`, so each can be re-trained exactly. The four steps were: (1) reproduce the paper on CS1; (2) redesign the reward and gain ranges on CS1; (3) move to CS2; (4) one method for three processes with targets fixed before training. The later work (results, pendulum, microcontroller, showcase) is in Sections 5.2 to 5.5. Each fix came from a measured problem; the final method is called improved_v6b.
 
-**What I did.** I trained the agent with the authors' reward (−min(0.01·e², 5) plus the in-band bonus), their crash penalty of −20, their gain ranges (Kp 0–20, τi 0–2, τd 0–2) and 500,000 steps, for three seeds.
+| Stage | What we saw | What we did |
+|---|---|---|
+| 1. First reward | The agent learned to crash the process on purpose to escape penalties | Crashing now costs the worst possible score |
+| 2. Safer reward | Stable, but slow; the integral time sat at its upper limit | Added an overshoot penalty and narrowed the τi range |
+| 3. Harder processes | Ranges made for the easy process gave no stable controller on the medium one | Chose gain ranges separately for each process |
+| 4. Final method | Agents drifted away from good gains while exploring | Start from a good PID, explore gently, keep the best checkpoint |
+
+: Problems met during training and how each was solved
+
+### Step 1: reproducing the paper (version "paper")
+
+**What we did.** we trained the agent with the authors' reward (−min(0.01·e², 5) plus the in-band bonus), their crash penalty of −20, their gain ranges (Kp 0–20, τi 0–2, τd 0–2) and 500,000 steps, for three seeds.
 
 **Result (3-seed average): 55.4 % overshoot, 2.23 s settling, ISE 0.143, IAE 0.291**, against the authors' 57.8 % / 1.70 s / 0.142 / 0.266. The trained agents behave like the authors' agent: they choose a high Kp and produce a large first-sample spike in u. The reproduction was considered successful, and it gave a baseline trained under identical conditions to every later version.
 
-**What I learned from it.** The authors' error penalty is tiny: an error of 0.5 costs only 0.0025 per sample, and the cap of 5 is never reached in normal operation. Overshoot therefore costs the agent almost nothing, which explains its large overshoot.
+**What we learned from it.** The authors' error penalty is tiny: an error of 0.5 costs only 0.0025 per sample, and the cap of 5 is never reached in normal operation. Overshoot therefore costs the agent almost nothing, which explains its large overshoot.
 
-## Phase 2: redesigning the reward on CS1
+### Step 2: redesigning the reward on CS1
 
-### improved: a much larger error penalty
+#### improved: a much larger error penalty
 
 **Change.** Error penalty 10·e² (1,000 times larger), cap raised from 5 to 5,000.
 
@@ -23,7 +34,7 @@ This chapter follows the project in the order the work was done: for each step, 
 
 **Why it crashed.** With a large penalty per sample and only −20 for crashing, ending the episode early is cheaper than staying alive with any error. The agent found this loophole. (An earlier try with the larger penalty but the old cap of 5 showed the same behaviour: average episode length 4.52 moves.)
 
-### improved_v2: closing the crash loophole
+#### improved_v2: closing the crash loophole
 
 **Change.** Crashing now costs the worst possible penalty (−5,000) for every remaining step of the episode.
 
@@ -31,23 +42,23 @@ This chapter follows the project in the order the work was done: for each step, 
 
 **Result.** No seed collapsed. Average 13.7 % / 3.43 s / 0.113 / 0.318: low overshoot, but slow settling. All three agents pushed τi to the top of its range (2.0), meaning a weak integral action.
 
-### improved_v3: letting the agent choose the setpoint weight b
+#### improved_v3: letting the agent choose the setpoint weight b
 
 **Change.** A fourth slider for the setpoint weight b (0–1).
 
 **Reason.** A smaller b gives a softer first push and therefore less overshoot.
 
-**Result.** Seeds were inconsistent: 13.5 % / 3.80 s / 0.175 / 0.491 on average, and one seed oscillated under model mismatch (K = 1.2). The idea was set aside for CS1–CS3 and came back later for the pendulum, where it worked (Chapter 7).
+**Result.** Seeds were inconsistent: 13.5 % / 3.80 s / 0.175 / 0.491 on average, and one seed oscillated under model mismatch (K = 1.2). The idea was set aside for CS1–CS3 and came back later for the pendulum, where it worked (Section 5.3).
 
-### improved_v4: penalising overshoot directly
+#### improved_v4: penalising overshoot directly
 
 **Change.** v2 plus an extra term 100·ov², where ov is how far the output is past the setpoint in the direction of the last setpoint change.
 
-**Reason.** The squared-error penalty treats an error below and above the setpoint the same way. Overshoot is what the authors' agent did worst, so I punished it specifically.
+**Reason.** The squared-error penalty treats an error below and above the setpoint the same way. Overshoot is what the authors' agent did worst, so we punished it specifically.
 
 **Result (1 seed).** 16.0 % / 3.70 s / 0.123 / 0.378. Overshoot under control, but settling was still slow, and τi was again at the top of its range.
 
-### improved_v4n and v4n2: fixing the gain ranges with a fixed-gain check
+#### improved_v4n and v4n2: fixing the gain ranges with a fixed-gain check
 
 **Observation.** All v2 agents and two of the three v3 agents pinned τi at its upper limit of 2.0. The agent was choosing the weakest integral action it could, and the result settled slowly.
 
@@ -55,7 +66,7 @@ This chapter follows the project in the order the work was done: for each step, 
 
 **Result (v4n).** 21.8 % / 2.13 s / 0.123 / 0.289: beats the authors on 2 of 4 metrics. The agents now pinned τi near 1.0.
 
-**Fixed-gain check.** Instead of guessing, I ran fixed PIDs over a grid of gains to see *which region* of gains could beat the authors on all four metrics. With τi = 1.0 the response never settles within 1.70 s. With τi = 0.5 and Kp 9–12.5, a fixed PID beats the authors on all four metrics.
+**Fixed-gain check.** Instead of guessing, we ran fixed PIDs over a grid of gains to see *which region* of gains could beat the authors on all four metrics. With τi = 1.0 the response never settles within 1.70 s. With τi = 0.5 and Kp 9–12.5, a fixed PID beats the authors on all four metrics.
 
 **Change (v4n2).** τi limited to 0.05–0.5.
 
@@ -65,26 +76,26 @@ This chapter follows the project in the order the work was done: for each step, 
 
 ![All CS1 agents on the step test: the reproduction ("paper"), each improved version, and the final improved_v4n2 agents.](figures/cs1_all_agents.png){width=75%}
 
-## Phase 3: the second process, and why the CS1 versions failed
+### Step 3: the second process, and why the CS1 versions failed
 
-**What I did.** Trained every version (paper to v4n2), 3 seeds each, on CS2 with no other change.
+**What we did.** Trained every version (paper to v4n2), 3 seeds each, on CS2 with no other change.
 
 **Result.** All 24 agents failed, in two different ways:
 
 - **paper and improved** (small crash penalty) crashed in most training episodes (4,078–7,811 early-stopped episodes per run) and ended up giving *no control at all*: the output stays at 0, ISE = IAE = 20. This never crashes, but never tracks either.
 - **v2 to v4n2** (worst-case crash penalty) ended in a large sustained oscillation (overshoot 3,500–5,100 %) that stays just inside the ±100 limit. The agents inspected used Kp at the top of the range (median 18.97 and 20.00).
 
-**Why.** Section 3.2 showed that a proportional controller is only stable for 1 < Kp < 3.3 on CS2. The CS1 ranges allow Kp up to 20, and the v4n2 range (τi ≤ 0.5) contains **no stable PID at all** for CS2: the grid search inside those ranges finds that the best option is Kp = 0, no control.
+**Why.** Section 4.3.2 showed that a proportional controller is only stable for 1 < Kp < 3.3 on CS2. The CS1 ranges allow Kp up to 20, and the v4n2 range (τi ≤ 0.5) contains **no stable PID at all** for CS2: the grid search inside those ranges finds that the best option is Kp = 0, no control.
 
 **improved_v5: gain ranges chosen per process.** The v4 reward, with ranges chosen from each process's own fixed-gain check. For CS2: Kp 0–5, τi 0.5–4, τd 0–0.5, covering the good region found by the grid (Kp 1.8–2.9, τi 0.75–8, τd 0.10–0.46). For CS1, v5 uses exactly the v4n2 ranges.
 
 **Result.** improved_v5 was the first version to control CS2: 103.4 % / 7.37 s / 1.795 / 2.763, better than the best fixed PID of the standard grid (142.4 % / 9.20 s / 1.980 / 2.587) on overshoot, settling and ISE. It kept the process bounded under a longer dead time (0.5 s) and a 20 % higher gain, where the fixed PID oscillated (ISE 836.6 at K = 1.2).
 
-## Phase 4: one method for three processes, with targets fixed before training
+### Step 4: one method for three processes, with targets fixed before training
 
-At this point the method still needed hand-chosen gain ranges for each process, and the CS1 result did not beat the best fixed PID on ISE. I wanted one method that works on all three processes and beats strong baselines.
+At this point the method still needed hand-chosen gain ranges for each process, and the CS1 result did not beat the best fixed PID on ISE. We wanted one method that works on all three processes and beats strong baselines.
 
-### The targets, fixed before any training
+#### The targets, fixed before any training
 
 **Decision: write the pass/fail targets down before training.** If the targets are chosen after seeing the results, it is too easy to pick the ones that happen to be met. For each process, the agents must beat:
 
@@ -98,11 +109,13 @@ At this point the method still needed hand-chosen gain ranges for each process, 
 | CS2 | 171.4 % / 10.40 s / 2.531 / 2.935 | – | 1.933 / 2.678 |
 | CS3 | 134.4 % / 10.0 / 3.210 / 3.609 | 99.7 % / 58.0 / 11.266 / 17.785 | 1.844 / 3.179 |
 
+: Targets fixed before training
+
 Target A takes the best value per metric across the four rules, which is stricter than any single rule. On the discrete loops, the two PID rules end in sustained oscillation on CS1 and CS3, so the best rule there is a PI rule (on CS2 it is the IST²E PID rule). These failed rules do not lower the bar, because only the best value per metric counts. The earlier CS1 agent (improved_v4n2) meets B but not A (32.0 % overshoot > 25.9 %) or C (ISE 0.127 > 0.122): the published rules are much stronger opponents than the earlier "classical PI".
 
 **Decision: a fixed budget of at most three rounds.** Unlimited re-tries on the same test slowly tune the method to that test. Limiting the rounds in advance keeps the result honest.
 
-### improved_v6: start from a good controller
+#### improved_v6: start from a good controller
 
 **Change 1, the anchor mapping.** Instead of stretching each slider linearly across a fixed range, the gains are defined *around the best fixed PID* (the "anchor", Kp₀, τi₀, τd₀):
 
@@ -120,11 +133,11 @@ With all sliders at 0 the agent *is* the best fixed PID. Kp can move between hal
 
 **Training length.** 1,000,000 steps per run; each run took 70–85 minutes with 8 runs in parallel on an 8-core PC.
 
-**Round 1 result.** **0 of 7 completed runs passed** every target. The validation score of every run ended *worse* than the anchor's: the agents wandered away from the good PID they started from. I stopped the remaining 8 runs.
+**Round 1 result.** **0 of 7 completed runs passed** every target. The validation score of every run ended *worse* than the anchor's: the agents wandered away from the good PID they started from. We stopped the remaining 8 runs.
 
 **Diagnosis.** PPO starts with an exploration noise of standard deviation 1 on sliders that only span −1 to +1. So the untrained agent's actions are almost random across the whole range, and its first experiences are of very different, mostly worse, controllers.
 
-### improved_v6b: explore close to the anchor
+#### improved_v6b: explore close to the anchor
 
 **Change.** The initial exploration noise was reduced from standard deviation 1 to 0.2 (PPO log-std −1.6). Nothing else changed.
 
@@ -132,7 +145,7 @@ With all sliders at 0 the agent *is* the best fixed PID. Kp can move between hal
 
 **Round 2 result.** On CS2 and CS3 **every seed passed every target (5 of 5)**. On CS1 the 5-seed average passed, and 3 of 5 seeds individually.
 
-### improved_v6c: a stronger band bonus (CS1 only)
+#### improved_v6c: a stronger band bonus (CS1 only)
 
 **Change.** Band bonus 5 instead of 1, to push CS1's settling time.
 
@@ -140,7 +153,7 @@ With all sliders at 0 the agent *is* the best fixed PID. Kp can move between hal
 
 ![Validation score during training (1 = the anchor PID the agent starts from; below 1 is better). Round 1 (improved_v6, exploration std 1) stays above 1; round 2 (improved_v6b, std 0.2) improves by 20–30 % within about 0.4 million steps and later gets worse again, which is why the checkpoint is chosen on validation tests.](figures/training_curves.png){width=100%}
 
-## Summary of all versions
+### Summary of all versions
 
 | Version | Change from the previous | Reason | Result (3-seed average on CS1 unless stated: OS / ts / ISE / IAE) |
 |---|---|---|---|
@@ -155,17 +168,19 @@ With all sliders at 0 the agent *is* the best fixed PID. Kp can move between hal
 | improved_v6 | anchor on best fixed PID, band bonus, validation checkpoint | start from a good controller | round 1: 0 of 7 runs pass |
 | **improved_v6b** | exploration std 0.2 | agents drifted away from the anchor | **meets every target on CS1, CS2, CS3** (5 seeds) |
 | improved_v6c | band bonus 5 | push CS1 settling | 22.4 / 1.14 / 0.117 / 0.216, not better |
-| improved_v6r | random process for every training run | pendulum: adapt to different pendulums | Chapter 7 |
-| improved_v7 | + setpoint weight b slider, starting at b = 1 | pendulum overshoot comes from the first kick | Chapter 7 |
-| **improved_v7b** | anchored on the best fixed 2-DOF PID | v7 could not reach the good-b region | **final pendulum agent** (Chapter 7) |
+| improved_v6r | random process for every training run | pendulum: adapt to different pendulums | Section 5.3 |
+| improved_v7 | + setpoint weight b slider, starting at b = 1 | pendulum overshoot comes from the first kick | Section 5.3 |
+| **improved_v7b** | anchored on the best fixed 2-DOF PID | v7 could not reach the good-b region | **final pendulum agent** (Section 5.3) |
 
-## Decision log
+: Summary of all reward and training versions
+
+### Decision log
 
 The table below collects the main design decisions of the whole project, the alternatives that were considered, and the reason for the choice.
 
 | # | Decision | Alternatives considered | Reason for the choice |
 |---|---|---|---|
-| 1 | Start by reproducing the paper exactly | Start directly with my own design | A reproduction gives a baseline trained under identical conditions and checks my simulation |
+| 1 | Start by reproducing the paper exactly | Start directly with our own design | A reproduction gives a baseline trained under identical conditions and checks our simulation |
 | 2 | Simulate CS1–CS3 with the exact ZOH solution | Euler or RK4 integration | Exact, one line, identical to the authors' code |
 | 3 | Simulate CS3 without the direct term | Use the full transfer function | The authors' results were obtained without it; verified to 1.3 × 10⁻¹⁵ |
 | 4 | Keep the SB3 default PPO settings | Tune the hyperparameters | Like-for-like with the authors; avoids tuning on the test |
@@ -181,3 +196,5 @@ The table below collects the main design decisions of the whole project, the alt
 | 14 | Small initial exploration (std 0.2) | Default std 1 | Round 1 showed that std 1 drives the agent away from the anchor |
 | 15 | One method (v6b) for all three processes | Best version per process (e.g. v6c for CS1) | A single method is a stronger claim and v6c was not better |
 | 16 | At most three rounds | Keep iterating until all CS1 seeds pass | Limits tuning on the test; CS1 reported honestly |
+
+: Decision log of the project
