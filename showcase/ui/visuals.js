@@ -10,7 +10,7 @@
 // These are illustrations of the output y, labelled as such; the maths is the transfer function.
 // ---------------------------------------------------------------
 
-const C = { rl: '#33e0ff', fx: '#ffb547', sp: '#f4f7ff', bad: '#ff5c7a', good: '#3dffa8', u: '#a98bff', dim: '#56627f', line: 'rgba(140,170,255,0.14)' };
+const C = { rl: '#33e0ff', fx: '#ffb547', sp: '#f4f7ff', bad: '#ff5c7a', good: '#3dffa8', u: '#a98bff', dim: '#66655f', line: 'rgba(236,235,231,0.14)' };
 const lerp = (a, b, t) => a + (b - a) * t;
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
@@ -48,19 +48,16 @@ export class Stage {
 
   backdrop() {
     const { ctx, W, H } = this;
-    const g = ctx.createRadialGradient(W * 0.5, H * 0.35, 10, W * 0.5, H * 0.5, Math.max(W, H) * 0.75);
-    g.addColorStop(0, '#0d1630'); g.addColorStop(1, '#04060d');
-    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-    ctx.strokeStyle = 'rgba(140,170,255,0.05)'; ctx.lineWidth = 1;
-    for (let x = (W / 2) % 32; x < W; x += 32) { ctx.beginPath(); ctx.moveTo(x + .5, 0); ctx.lineTo(x + .5, H); ctx.stroke(); }
-    for (let y = (H / 2) % 32; y < H; y += 32) { ctx.beginPath(); ctx.moveTo(0, y + .5); ctx.lineTo(W, y + .5); ctx.stroke(); }
+    ctx.fillStyle = '#0c0d0f'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = 'rgba(236,235,231,0.07)';
+    for (let x = (W / 2) % 24; x < W; x += 24) for (let y = (H / 2) % 24; y < H; y += 24) ctx.fillRect(x, y, 1, 1);
   }
 
   // vertical ruler with the output scale; returns the value -> pixel map
   ruler(x, top, bot, lo, hi, label) {
     const { ctx } = this, Y = (v) => bot - (v - lo) / (hi - lo) * (bot - top);
     ctx.strokeStyle = C.line; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x + .5, top); ctx.lineTo(x + .5, bot); ctx.stroke();
-    ctx.font = '10px "JetBrains Mono", monospace'; ctx.fillStyle = C.dim; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    ctx.font = '10px "IBM Plex Mono", monospace'; ctx.fillStyle = C.dim; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
     const step = (hi - lo) > 4 ? 1 : 0.5;
     for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) {
       const y = Math.round(Y(v)) + .5;
@@ -75,7 +72,7 @@ export class Stage {
     const { ctx } = this;
     ctx.save(); ctx.strokeStyle = 'rgba(244,247,255,0.7)'; ctx.setLineDash([6, 6]); ctx.lineDashOffset = -this.time * 20; ctx.lineWidth = 1.2;
     ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.stroke(); ctx.restore();
-    ctx.font = '600 10px Inter, sans-serif'; ctx.fillStyle = 'rgba(244,247,255,0.8)'; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
+    ctx.font = '600 10px "IBM Plex Sans", sans-serif'; ctx.fillStyle = 'rgba(244,247,255,0.8)'; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
     ctx.fillText(text, x1 + 6, y + 4);
   }
 
@@ -135,7 +132,7 @@ export class Stage {
     }
     ctx.save(); ctx.shadowColor = C.rl; ctx.shadowBlur = 30 * power;
     ctx.fillStyle = '#2c3a63'; roundRect(ctx, cx - 24, magTop + magH, 48, 12, 4); ctx.fill(); ctx.restore();
-    ctx.font = '600 10px Inter, sans-serif'; ctx.fillStyle = C.dim; ctx.textAlign = 'center';
+    ctx.font = '600 10px "IBM Plex Sans", sans-serif'; ctx.fillStyle = C.dim; ctx.textAlign = 'center';
     ctx.fillText('ELECTROMAGNET', cx, magTop - 8);
 
     // target height
@@ -146,7 +143,7 @@ export class Stage {
     if (f.compare && s?.twin) {
       const ty = f.ease('ty', clamp(s.twin.y, lo - 1, hi + 1));
       this.glowBall(cx - 64, Y(ty), 13, C.fx, s.twin.ranAway ? 0.35 : 0.8, s.twin.ranAway);
-      ctx.fillStyle = C.fx; ctx.font = '600 10px Inter, sans-serif'; ctx.textAlign = 'right';
+      ctx.fillStyle = C.fx; ctx.font = '600 10px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'right';
       ctx.fillText('fixed PID', cx - 84, Y(ty) + 4);
     }
     // trail + ball: the RL agent
@@ -161,7 +158,7 @@ export class Stage {
       ctx.globalAlpha = 1;
     }
     this.glowBall(cx, by, 18, C.rl, 1, s?.ranAway);
-    ctx.fillStyle = C.rl; ctx.font = '700 11px "JetBrains Mono", monospace'; ctx.textAlign = 'left';
+    ctx.fillStyle = C.rl; ctx.font = '700 11px "IBM Plex Mono", monospace'; ctx.textAlign = 'left';
     ctx.fillText('RL  y = ' + (s?.y ?? 0).toFixed(2), cx + 28, by - 16);
     this.rings(cx, by);
 
@@ -170,9 +167,9 @@ export class Stage {
       const bx = W * 0.06, bw = Math.min(150, W * 0.2), byy = magTop + 2;
       ctx.fillStyle = 'rgba(169,139,255,0.12)'; ctx.strokeStyle = C.u; ctx.lineWidth = 1.2;
       roundRect(ctx, bx, byy, bw, 46, 10); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = C.u; ctx.font = '700 12px Inter, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillStyle = C.u; ctx.font = '700 12px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'center';
       ctx.fillText('RL + PID', bx + bw / 2, byy + 20);
-      ctx.font = '10px "JetBrains Mono", monospace'; ctx.fillStyle = C.dim;
+      ctx.font = '10px "IBM Plex Mono", monospace'; ctx.fillStyle = C.dim;
       ctx.fillText(`sends u = ${fmt(s?.u ?? 0)}`, bx + bw / 2, byy + 36);
       // cable: a meander from the box to the magnet
       const x0 = bx + bw, x1 = mx, yC = byy + 23;
@@ -192,7 +189,7 @@ export class Stage {
         ctx.fillStyle = pipe[j] >= 0 ? C.u : C.ki || '#ff6fb5';
         ctx.beginPath(); ctx.arc(p[0], p[1], 3 + 5 * mag, 0, 7); ctx.fill(); ctx.restore();
       }
-      ctx.font = '600 11px Inter, sans-serif'; ctx.fillStyle = C.u; ctx.textAlign = 'center';
+      ctx.font = '600 11px "IBM Plex Sans", sans-serif'; ctx.fillStyle = C.u; ctx.textAlign = 'center';
       const dl = (f.params?.delay ?? 0.4);
       ctx.fillText(`⏱  commands arrive ${dl.toFixed(1)} s late`, (x0 + x1) / 2, yC + 38);
     }
@@ -219,7 +216,7 @@ export class Stage {
       g.addColorStop(0, col + 'ff'); g.addColorStop(1, col + '00');
       ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x - 7, fy + 34); ctx.quadraticCurveTo(x, fy + 34 - hgt * 1.4, x + 7, fy + 34); ctx.fill();
     }
-    ctx.fillStyle = C.dim; ctx.font = '600 10px Inter, sans-serif'; ctx.textAlign = 'center';
+    ctx.fillStyle = C.dim; ctx.font = '600 10px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'center';
     ctx.fillText(u >= 0 ? `HEATER  ${fmt(u)}` : `COOLER  ${fmt(u)}`, vx + vw / 2, fy + 50);
 
     // vessel
@@ -251,7 +248,7 @@ export class Stage {
     ctx.save(); ctx.shadowColor = liquid; ctx.shadowBlur = 30 * heat;
     ctx.strokeStyle = s?.ranAway ? C.bad : 'rgba(180,200,255,0.45)'; ctx.lineWidth = 2.5;
     roundRect(ctx, vx, vy, vw, vh, 26); ctx.stroke(); ctx.restore();
-    ctx.fillStyle = C.dim; ctx.font = '600 10px Inter, sans-serif'; ctx.textAlign = 'center';
+    ctx.fillStyle = C.dim; ctx.font = '600 10px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'center';
     ctx.fillText('REACTOR', vx + vw / 2, vy - 16);
     this.rings(vx + vw / 2, vy + vh / 2, C.bad);
 
@@ -264,20 +261,20 @@ export class Stage {
     const tg = ctx.createLinearGradient(0, bot, 0, top); tg.addColorStop(0, '#2b6cff'); tg.addColorStop(0.55, '#ff9a3c'); tg.addColorStop(1, '#ff3355');
     ctx.save(); ctx.shadowColor = C.rl; ctx.shadowBlur = 10; ctx.fillStyle = tg; roundRect(ctx, gx - 5, yy, 10, bot + 4 - yy, 5); ctx.fill(); ctx.restore();
     ctx.fillStyle = C.rl; ctx.beginPath(); ctx.moveTo(gx + 12, yy); ctx.lineTo(gx + 22, yy - 6); ctx.lineTo(gx + 22, yy + 6); ctx.fill();
-    ctx.font = '700 11px "JetBrains Mono", monospace'; ctx.textAlign = 'left'; ctx.fillText('RL ' + (s?.y ?? 0).toFixed(2), gx + 26, yy + 4);
+    ctx.font = '700 11px "IBM Plex Mono", monospace'; ctx.textAlign = 'left'; ctx.fillText('RL ' + (s?.y ?? 0).toFixed(2), gx + 26, yy + 4);
     if (f.compare && s?.twin) {
       const ty = clamp(Y(f.ease('ty', clamp(s.twin.y, lo - 1, hi + 1))), top - 4, bot + 4);
       ctx.fillStyle = C.fx; ctx.globalAlpha = s.twin.ranAway ? .4 : 1;
       ctx.beginPath(); ctx.moveTo(gx - 12 - 22, ty); ctx.lineTo(gx - 22 - 22, ty - 6); ctx.lineTo(gx - 22 - 22, ty + 6); ctx.fill();
-      ctx.textAlign = 'right'; ctx.font = '600 10px Inter, sans-serif'; ctx.fillText('fixed', gx - 50, ty + 4); ctx.globalAlpha = 1;
+      ctx.textAlign = 'right'; ctx.font = '600 10px "IBM Plex Sans", sans-serif'; ctx.fillText('fixed', gx - 50, ty + 4); ctx.globalAlpha = 1;
     }
     this.targetLine(gx - 20, gx + 14, Y(f.ease('r', s?.r ?? 0)), '');
-    ctx.fillStyle = 'rgba(244,247,255,0.8)'; ctx.font = '600 10px Inter, sans-serif'; ctx.textAlign = 'left';
+    ctx.fillStyle = 'rgba(244,247,255,0.8)'; ctx.font = '600 10px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'left';
     ctx.fillText('target', gx + 26, Y(f.ease('r', s?.r ?? 0)) - 10);
     ctx.fillStyle = C.dim; ctx.textAlign = 'center'; ctx.fillText('TEMPERATURE  (output y)', gx, vy - 16);
 
     // left: how hot is it running away? a mini note
-    ctx.textAlign = 'left'; ctx.font = '11px Inter, sans-serif'; ctx.fillStyle = C.dim;
+    ctx.textAlign = 'left'; ctx.font = '11px "IBM Plex Sans", sans-serif'; ctx.fillStyle = C.dim;
     const lx = Math.max(16, vx - 220);
     wrap(ctx, 'Like an exothermic reaction: the hotter it gets, the faster it heats itself. Left alone it runs away.', lx, vy + 20, 170, 15);
   }
@@ -294,7 +291,7 @@ export class Stage {
     const X = (m) => W / 2 + (m - cam) * scale;
     // track: endless rail with metre marks that scroll past
     ctx.strokeStyle = 'rgba(180,200,255,0.35)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(0, trackY); ctx.lineTo(W, trackY); ctx.stroke();
-    ctx.font = '10px "JetBrains Mono", monospace'; ctx.textAlign = 'center';
+    ctx.font = '10px "IBM Plex Mono", monospace'; ctx.textAlign = 'center';
     const m0 = Math.floor(cam - W / 2 / scale) - 1, m1 = Math.ceil(cam + W / 2 / scale) + 1;
     for (let m = m0; m <= m1; m += 0.5) {
       const x = X(m), major = Math.abs(m % 1) < 1e-9;
@@ -337,7 +334,7 @@ export class Stage {
       else {
         const ex = tx < 0 ? 16 : W - 16, dir = tx < 0 ? -1 : 1;
         ctx.fillStyle = C.fx; ctx.beginPath(); ctx.moveTo(ex + dir * 8, trackY - 40); ctx.lineTo(ex - dir * 4, trackY - 48); ctx.lineTo(ex - dir * 4, trackY - 32); ctx.fill();
-        ctx.font = '600 10px Inter, sans-serif'; ctx.textAlign = tx < 0 ? 'left' : 'right';
+        ctx.font = '600 10px "IBM Plex Sans", sans-serif'; ctx.textAlign = tx < 0 ? 'left' : 'right';
         ctx.fillText(`fixed PID ${Math.abs(s.twin.state.x - st.x).toFixed(1)} m ${tx < 0 ? 'behind' : 'ahead'}`, ex + (tx < 0 ? 12 : -12), trackY - 54);
       }
     }
@@ -346,11 +343,11 @@ export class Stage {
     const rDeg = f.ease('r', s?.r ?? 0), rRad = rDeg * Math.PI / 180;
     ctx.save(); ctx.strokeStyle = 'rgba(244,247,255,0.55)'; ctx.setLineDash([5, 6]); ctx.lineDashOffset = -this.time * 20; ctx.lineWidth = 1.2;
     ctx.beginPath(); ctx.moveTo(me.x, me.py); ctx.lineTo(me.x + Math.sin(rRad) * poleLen * 1.08, me.py - Math.cos(rRad) * poleLen * 1.08); ctx.stroke(); ctx.restore();
-    ctx.fillStyle = 'rgba(244,247,255,0.8)'; ctx.font = '600 10px Inter, sans-serif'; ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgba(244,247,255,0.8)'; ctx.font = '600 10px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'center';
     ctx.fillText('target', me.x + Math.sin(rRad) * poleLen * 1.14, me.py - Math.cos(rRad) * poleLen * 1.14 - 4);
     ctx.strokeStyle = C.ki; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.arc(me.x, me.py, 34, -Math.PI / 2, -Math.PI / 2 + me.th, me.th < 0); ctx.stroke();
-    ctx.fillStyle = C.ki; ctx.font = '700 11px "JetBrains Mono", monospace'; ctx.textAlign = 'left';
+    ctx.fillStyle = C.ki; ctx.font = '700 11px "IBM Plex Mono", monospace'; ctx.textAlign = 'left';
     ctx.fillText(`φ ${(me.th * 180 / Math.PI).toFixed(1)}°`, me.x + 40, me.py - 30);
     // the cart force
     const F = sign * f.ease('u', s?.u ?? 0), L = clamp(F / info.uLimit, -1, 1) * 110;
@@ -359,11 +356,11 @@ export class Stage {
       ctx.save(); ctx.strokeStyle = C.u; ctx.fillStyle = C.u; ctx.shadowColor = C.u; ctx.shadowBlur = 12; ctx.lineWidth = 4;
       ctx.beginPath(); ctx.moveTo(sx, ay); ctx.lineTo(sx + L, ay); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(sx + L + Math.sign(L) * 10, ay); ctx.lineTo(sx + L, ay - 7); ctx.lineTo(sx + L, ay + 7); ctx.fill(); ctx.restore();
-      ctx.fillStyle = C.u; ctx.font = '600 10px "JetBrains Mono", monospace'; ctx.textAlign = 'center';
+      ctx.fillStyle = C.u; ctx.font = '600 10px "IBM Plex Mono", monospace'; ctx.textAlign = 'center';
       ctx.fillText(`F ${F.toFixed(1)} N`, sx + L / 2, ay - 10);
     }
     // cart position readout
-    ctx.fillStyle = C.dim; ctx.font = '10px "JetBrains Mono", monospace'; ctx.textAlign = 'right';
+    ctx.fillStyle = C.dim; ctx.font = '10px "IBM Plex Mono", monospace'; ctx.textAlign = 'right';
     ctx.fillText(`cart x = ${st.x.toFixed(2)} m · camera follows the cart`, W - 14, H - 8);
     this.rings(me.tx, me.ty);
   }

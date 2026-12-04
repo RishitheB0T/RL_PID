@@ -38,16 +38,16 @@ const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n
 const chartY = new StripChart($('chartY'), { lanes: [{ minSpan: 0.6, series: [
   { key: 'r', color: 'rgba(244,247,255,0.75)', width: 1.3, dash: [3, 4], step: true },
   { key: 'twinY', color: css('--fx'), width: 1.6, dash: [6, 4] },
-  { key: 'y', color: css('--rl'), width: 2.4, glow: 10, fill: 'rgba(51,224,255,0.10)', dot: true },
+  { key: 'y', color: css('--rl'), width: 2.4, fill: 'rgba(51,224,255,0.05)', dot: true },
 ] }] });
 const chartU = new StripChart($('chartU'), { lanes: [{ minSpan: 2, series: [
   { key: 'twinU', color: css('--fx'), width: 1.2, dash: [5, 4] },
-  { key: 'u', color: css('--u'), width: 1.8, glow: 8, fill: 'rgba(169,139,255,0.10)', dot: true, step: true },
+  { key: 'u', color: css('--u'), width: 1.8, fill: 'rgba(169,139,255,0.04)', dot: true, step: true },
 ] }] });
 const chartG = new StripChart($('chartG'), { lanes: [
-  { label: 'Kp', labelColor: css('--kp'), minSpan: 0.5, series: [{ key: 'twinKp', color: 'rgba(255,181,71,0.55)', width: 1, dash: [4, 4], step: true }, { key: 'Kp', color: css('--kp'), width: 1.8, glow: 6, step: true, dot: true }] },
-  { label: 'Ki', labelColor: css('--ki'), minSpan: 0.5, series: [{ key: 'twinKi', color: 'rgba(255,181,71,0.55)', width: 1, dash: [4, 4], step: true }, { key: 'Ki', color: css('--ki'), width: 1.8, glow: 6, step: true, dot: true }] },
-  { label: 'Kd', labelColor: css('--kd'), minSpan: 0.1, series: [{ key: 'twinKd', color: 'rgba(255,181,71,0.55)', width: 1, dash: [4, 4], step: true }, { key: 'Kd', color: css('--kd'), width: 1.8, glow: 6, step: true, dot: true }] },
+  { label: 'Kp', labelColor: css('--kp'), minSpan: 0.5, series: [{ key: 'twinKp', color: 'rgba(255,181,71,0.55)', width: 1, dash: [4, 4], step: true }, { key: 'Kp', color: css('--kp'), width: 1.8, step: true, dot: true }] },
+  { label: 'Ki', labelColor: css('--ki'), minSpan: 0.5, series: [{ key: 'twinKi', color: 'rgba(255,181,71,0.55)', width: 1, dash: [4, 4], step: true }, { key: 'Ki', color: css('--ki'), width: 1.8, step: true, dot: true }] },
+  { label: 'Kd', labelColor: css('--kd'), minSpan: 0.1, series: [{ key: 'twinKd', color: 'rgba(255,181,71,0.55)', width: 1, dash: [4, 4], step: true }, { key: 'Kd', color: css('--kd'), width: 1.8, step: true, dot: true }] },
 ] });
 
 buildTabs(); buildSpeed(); bindControls();
@@ -305,7 +305,7 @@ function renderTabs() {
   for (const id of order) {
     const tab = document.querySelector(`.proc-tab[data-id="${id}"]`); if (!tab) continue;
     const sim = sims[id], c = sim.series(Math.ceil((WINDOW[id] || 20) / sim.info.dt));
-    sparkline(tab.querySelector('canvas'), c.y, c.r, id === S.active ? '#33e0ff' : '#7fa6d6', !sim.ranAway);
+    sparkline(tab.querySelector('canvas'), c.y, c.r, id === S.active ? '#33e0ff' : '#8a8983', !sim.ranAway);
     tab.querySelector('.pt-status').classList.toggle('bad', sim.ranAway);
   }
 }

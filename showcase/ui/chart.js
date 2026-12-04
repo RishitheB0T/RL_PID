@@ -38,8 +38,8 @@ export class StripChart {
     // first visible index
     let i0 = 0; if (n) { while (i0 < n - 1 && cols.t[i0] < t0) i0++; i0 = Math.max(0, i0 - 1); }
 
-    const grid = 'rgba(140,170,255,0.08)', axis = css('--dim') || '#56627f';
-    ctx.font = '10px "JetBrains Mono", monospace';
+    const grid = 'rgba(236,235,231,0.06)', axis = css('--dim') || '#56627f';
+    ctx.font = '10px "IBM Plex Mono", monospace';
 
     lanes.forEach((lane, li) => {
       const top = padT + li * (laneH + gap), bot = top + laneH;
@@ -67,14 +67,14 @@ export class StripChart {
       ctx.lineWidth = 1; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
       for (const tv of ticks) {
         const y = Math.round(Y(tv)) + 0.5; if (y < top - 1 || y > bot + 1) continue;
-        ctx.strokeStyle = Math.abs(tv) < 1e-12 ? 'rgba(140,170,255,0.2)' : grid;
+        ctx.strokeStyle = Math.abs(tv) < 1e-12 ? 'rgba(236,235,231,0.16)' : grid;
         ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
         if (Math.abs(y - lastLabelY) >= 12 && y > top + 4 && y < bot - 2) { ctx.fillStyle = axis; ctx.fillText(fmtTick(tv), padL - 6, y); lastLabelY = y; }
       }
       if (lane.label) {
-        ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.font = '600 10px Inter, sans-serif';
+        ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.font = '600 10px "IBM Plex Sans", sans-serif';
         ctx.fillStyle = lane.labelColor || axis; ctx.fillText(lane.label, padL + 6, top + 2);
-        ctx.font = '10px "JetBrains Mono", monospace';
+        ctx.font = '10px "IBM Plex Mono", monospace';
       }
 
       // ---- event markers ----
@@ -119,7 +119,7 @@ export class StripChart {
         // live dot at the newest point
         if (s.dot && Number.isFinite(a[n - 1])) {
           const x = X(cols.t[n - 1]), y = Y(a[n - 1]);
-          ctx.fillStyle = s.color; ctx.shadowColor = s.color; ctx.shadowBlur = 12;
+          ctx.fillStyle = s.color;
           ctx.beginPath(); ctx.arc(x, y, 3.2, 0, 7); ctx.fill(); ctx.shadowBlur = 0;
         }
       }
@@ -166,7 +166,7 @@ export function sparkline(canvas, ys, rs, color, ok) {
   ctx.strokeStyle = 'rgba(244,247,255,0.25)'; ctx.setLineDash([2, 3]); ctx.lineWidth = 1;
   ctx.beginPath(); for (let i = 0; i < n; i++) i ? ctx.lineTo(X(i), Y(rs[i])) : ctx.moveTo(X(i), Y(rs[i])); ctx.stroke();
   ctx.setLineDash([]);
-  ctx.strokeStyle = ok ? color : '#ff5c7a'; ctx.lineWidth = 1.5; ctx.shadowColor = ctx.strokeStyle; ctx.shadowBlur = 6;
+  ctx.strokeStyle = ok ? color : '#ff5c7a'; ctx.lineWidth = 1.3;
   ctx.beginPath(); for (let i = 0; i < n; i++) i ? ctx.lineTo(X(i), Y(ys[i])) : ctx.moveTo(X(i), Y(ys[i])); ctx.stroke();
   ctx.shadowBlur = 0;
 }
