@@ -17,6 +17,7 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 BUILD = os.path.join(HERE, "build")
 EXE = os.path.join(BUILD, "hw_cli.exe" if os.name == "nt" else "hw_cli")
 failures = 0
+PY_PARAM = {"cart_mass": "mCart", "pole_mass": "mPole", "pole_half_length": "length", "friction": "friction"}
 
 
 def build():
@@ -74,10 +75,10 @@ def python_checks():
         script = [f"sim {pid} 0 1 1"]
         for k in range(sc["n"]):
             for kind, value in sc["events"].get(str(k), []):
-                if kind == "param":
-                    script += [f"param {key} {v}" for key, v in value.items()]
+                if kind == "param":     # the pendulum's Python names -> the engine's names
+                    script += [f"param {PY_PARAM.get(key, key)} {v}" for key, v in value.items()]
                 else:
-                    script.append(f"{ {'setpoint': 'setpoint', 'kick': 'kick', 'load': 'load'}[kind]} {value}")
+                    script.append(f"{kind} {value}")     # setpoint, kick, tap, load
             script.append("step 1")
         s = c_run("\n".join(script))
         check("scenario: output y", [r[2] for r in s], sc["rl"]["y"], 1e-5)

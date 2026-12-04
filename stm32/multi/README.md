@@ -75,7 +75,8 @@ between a web page and a local program). The page's buttons go the other way, in
 `verify_multi.py` compiles the exact C files the firmware uses on the PC and checks them:
 1. against **Python** (`showcase/models/ref/<case>.json`): the step tests with the RL agent and the
    fixed PID, and a scripted scenario with setpoint changes, a kick, a load and a parameter change.
-   Largest output difference: 1.4 × 10⁻⁶ (tolerance 10⁻⁵).
+   Largest output difference: 1.4 × 10⁻⁶ (tolerance 10⁻⁵). The pendulum agent's step test on the
+   chip code gives Python's 16.2 % / 0.54 s / ISE 1.865.
 2. against the **browser engine**, sample by sample, in 12 random interactive sessions (all four
    processes; noise, impulses, taps, parameter changes, controller swaps, twin on/off, resets).
    Largest output difference: 1.2 × 10⁻⁷; the live metrics agree too.
@@ -91,7 +92,7 @@ and it answers the bridge's commands (switch, tap, controller, parameter).
 On the laptop, from the project folder, with the board on the ST-LINK USB port:
 
 ```
-python stm32\multi\export_models_c.py          (only after new models, e.g. the pendulum's cs4.json)
+python stm32\multi\export_models_c.py          (only after a model changes)
 stm32\multi\build.bat
 stm32\multi\flash.bat
 pip install websockets pyocd
@@ -127,9 +128,8 @@ Without a board: `--link host` (the same C code on the PC, needs gcc) or `--link
 | `../../showcase/engine/hardware.js` | `connectHardware()`: the board with the engine's API |
 | `../../showcase/live/index.html` | The live page |
 
-Measured sizes: 90.6 KB flash (of 1 MB), 32 KB RAM (of 128 KB). The pendulum runs with its best
-fixed PID until its trained model (`showcase/models/cs4.json`) exists; then re-run
-`export_models_c.py`, build and flash.
+Measured sizes: 109 KB flash (of 1 MB), 32 KB RAM (of 128 KB), with all four trained agents
+(pendulum: `improved_v6r_seed4`). After a model changes, re-run `export_models_c.py`, build and flash.
 
 ## WebSocket protocol (ws://localhost:8765, JSON)
 
