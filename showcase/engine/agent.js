@@ -59,11 +59,13 @@ export function makeAgent(model) {
 export function gainMapper(g) {
   if (g.type === 'anchor') {
     const [Kp0, ti0, td0] = g.anchor;
+    // optional 4th slider: setpoint weight b, linear from low (a = -1) to high (a = +1)
+    const bMap = g.b ? (a3) => g.b.low + ((a3 + 1) / 2) * (g.b.high - g.b.low) : () => 1;
     return (a) => ({
       Kp: Kp0 * Math.pow(g.kp_factor, a[0]),
       tau_i: ti0 * Math.pow(g.ti_factor, a[1]),
       tau_d: Math.max(0, td0 + a[2] * g.td_span),
-      b: 1,
+      b: a.length > 3 ? bMap(a[3]) : 1,
     });
   }
   if (g.type === 'linear') {
