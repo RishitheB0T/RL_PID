@@ -7,6 +7,8 @@ import { Sim, runStepTest } from './sim.js';
 const here = new URL('.', import.meta.url);
 const read = (p) => JSON.parse(readFileSync(new URL(p, here), 'utf8'));
 let failures = 0;
+// Python parameter names (cases/cs4.py) -> engine names
+const PARAM_NAMES = { pole_mass: 'mPole', pole_half_length: 'length', cart_mass: 'mCart' };
 
 function compare(label, js, py, tol) {
   const n = Math.min(js.length, py.length);
@@ -53,7 +55,8 @@ for (const [id, file] of [['cs1', 'cs1'], ['cs2', 'cs2'], ['cs3', 'cs3'], ['pend
       if (kind === 'setpoint') sim.setSetpoint(value, { immediate: true });
       else if (kind === 'kick') sim.kick(value);
       else if (kind === 'load') sim.setLoad(value);
-      else if (kind === 'param') for (const [key, v] of Object.entries(value)) sim.setParam(key, v);
+      else if (kind === 'tap') sim.tap(value);
+      else if (kind === 'param') for (const [key, v] of Object.entries(value)) sim.setParam(PARAM_NAMES[key] || key, v);
     }
     sim.step();
   }
@@ -61,6 +64,10 @@ for (const [id, file] of [['cs1', 'cs1'], ['cs2', 'cs2'], ['cs3', 'cs3'], ['pend
   compare('scenario: output y', s.y, sc.rl.y, 1e-5);
   compare('scenario: control u', s.u, sc.rl.u, 1e-4);
   compare('scenario: Kp', s.Kp, sc.rl.Kp, 1e-4);
+  if (sc.fixed) {
+    compare('scenario fixed twin: y', s.twinY, sc.fixed.y, 1e-5);
+    compare('scenario fixed twin: u', s.twinU, sc.fixed.u, 1e-4);
+  }
 }
 console.log(failures ? `\n${failures} check(s) FAILED` : '\nall checks passed');
 process.exit(failures ? 1 : 0);
