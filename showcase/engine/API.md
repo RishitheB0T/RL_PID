@@ -226,4 +226,4 @@ samples that arrived since the last call); setters return a Promise (the sample 
 took effect at); `sim.metrics` is computed on the chip; `sim.board` holds what the chip reports
 (`agent`, `stepTest.rl/fixed` run on the chip at start-up, `expected` from Python, `policyUs`);
 `show.status` has the board's CPU load and timing; `show.on('status'|'error'|'close'|'event', fn)`.
-Example page: `showcase/live/index.html`.
+Example page: `showcase/index.html?board` (`showcase/ui/app.js` in board mode; `showcase/live/` redirects there).

@@ -41,7 +41,9 @@ use port 8000.
 6. Open two browser tabs:
    - **http://localhost:8000/** : the browser showcase (the bridge serves it too, so you need no
      second server).
-   - **http://localhost:8000/live/** : the live board page. The header should say "board connected".
+   - **http://localhost:8000/live/** : the live board page (it opens as http://localhost:8000/?board).
+     It looks exactly like the showcase, but the data comes from the board. The green badge at the top
+     right should read "STM32 · pyocd · CPU ~25 % · lost 0".
 7. Run the checks once so you can say they pass today (optional, about 2 minutes):
    ```
    node showcase\engine\verify.mjs
@@ -152,7 +154,9 @@ Stay on the browser showcase tab, CS1 selected.
 
 ## 3. The live board (4 to 5 minutes)
 
-Switch to the **http://localhost:8000/live/** tab. Show the board on the table.
+Switch to the **live board** tab (http://localhost:8000/?board). It has the same layout as the showcase
+you just saw, so there is nothing new to explain: only the source of the numbers changed. Show the
+board on the table.
 
 ### 3.1 What is running where
 
@@ -163,11 +167,11 @@ Switch to the **http://localhost:8000/live/** tab. Show the board on the table.
 > watches: it reads the chip's memory through the same debug cable used for programming, without
 > stopping the program."
 
-Point at the header: **"board connected · link: pyocd · CPU busy ~25 % · lost samples 0"**.
+Point at the green badge at the top right: **"STM32 · pyocd · CPU ~25 % · lost 0"**.
 
 ### 3.2 The chip's own step test
 
-Scroll to **Step test run on the chip at start-up**.
+Point at the last line of the **Scoreboard**: **"Step test run on the chip at start-up"**.
 
 **Say:**
 > "When the board starts, it runs the step test of every agent itself. These are the chip's numbers,
@@ -177,7 +181,7 @@ Scroll to **Step test run on the chip at start-up**.
 
 ### 3.3 Switching agents live
 
-1. Click **Easy**, then **Medium**, **Hard**, **Inverted pendulum**, one after another.
+1. Click the four process cards at the top (or press **1** to **4**), one after another.
 
    **They see:** the page switches instantly. Press the **blue USER button** on the board to show
    that it switches there too.
@@ -186,16 +190,22 @@ Scroll to **Step test run on the chip at start-up**.
    > "Switching only changes which process the chip steps. Nothing is reloaded, so it is instant, and
    > each process continues where it was."
 
-2. On **Easy**, click **Restart run**.
+2. On **CS1**, click **↻** (or press **R**).
 
-   **They see:** the live metrics show **RL 15.1 %, fixed 19.9 %**, the same as the step-test table
-   below.
+   **They see:** the scoreboard shows **RL 15.1 %, fixed 19.9 %**, the same as the chip's start-up
+   step test on the line below.
 
 ### 3.4 Disturbances and controller swap on the chip
 
-1. Click **kick +0.3**. Both lines dip and recover.
-2. Click **Best fixed PID**: the main controller and the twin swap.
+1. Click **Kick +**. Both lines jump and recover.
+2. Scroll the controls down to **Controller in charge** and click **Best fixed PID**: the main
+   controller and the twin swap (the plots stay in view while you scroll).
 3. Click **RL agent** to swap back.
+4. On the pendulum, click the preset **Cart mass +50 %**: the chip replays the step test on the heavier
+   cart and the scoreboard shows **RL 16.7 %, fixed 35.2 %**, as in Python. Click **reset** next to
+   "Tweak the process" afterwards.
+5. If they ask for the equations, press **P** (or the **Physics** button): the formulas, constants and
+   live state of the process. **How it works** shows the loop; the full derivations open from there.
 
 **Say:**
 > "Every button sends a command into a small mailbox in the chip's memory. The chip picks it up between
@@ -208,7 +218,7 @@ Scroll to **Step test run on the chip at start-up**.
 |---|---|
 | Green | blinks with every sample of the active process |
 | Orange | start-up step tests; afterwards a short flash per command from the PC |
-| Red | the active process ran away (click **Restart run**) |
+| Red | the active process ran away (click **↻** or press **R**) |
 | Blue | the output is inside its 2 % band |
 
 ---
@@ -238,9 +248,9 @@ Have these limitations ready, and say them before you are asked (details in `HOW
 | Bridge says it cannot find `hw_shared`, or the sizes differ | The board has old firmware. Run `stm32\multi\build.bat` then `stm32\multi\flash.bat`, then the bridge again. |
 | `ModuleNotFoundError: pyocd` or `websockets` | The venv is not active. Run the activate line from step 0.3, or `pip install websockets pyocd`. |
 | "Address already in use" on port 8000 | Another server is running (often `run_showcase.bat`). Close that window, or start the bridge with `--http-port 8001` and use http://localhost:8001/. |
-| Live page says "board disconnected" | Look at the bridge window. Restart the bridge and reload the page (F5). |
-| Pendulum "Ran away" with a lean setpoint and cart friction | Physics, not a bug: holding a lean makes the cart accelerate for ever, and friction then needs more than the 10 N limit (the page shows the force needed). Set the lean to 0° or the friction to 0, then **Restart run**. |
-| Red LED on, the plot stopped | The process ran away (possible after big disturbances or extreme parameters). Click **Default parameters**, then **Restart run**. |
+| Badge says "no board" or "bridge closed" | Look at the bridge window. Restart the bridge and reload the page (F5). |
+| Pendulum "Ran away" with a lean setpoint and cart friction | Physics, not a bug: holding a lean makes the cart accelerate for ever, and friction then needs more than the 10 N limit (the page shows the force needed). Set the lean to 0° or the friction to 0, then **↻**. The red box under the picture explains it on screen. |
+| Red LED on, the plot stopped | The process ran away (possible after big disturbances or extreme parameters). Click **reset** next to "Tweak the process", then **↻**. |
 | Board misbehaves, nothing else helps | Press the black RESET button on the board, wait 2 seconds for the start-up step tests (orange LED), then restart the bridge. |
 | No board at all, or it will not connect | Carry on with the browser showcase; it is the same agents and the same maths. If you want the live page anyway: `python stm32\multi\bridge\bridge.py --link host` runs the chip's C code on the laptop (needs gcc). |
 | Browser showcase shows a blank page | Open it through the server (http://localhost:8000/), not by double-clicking the HTML file. |
@@ -252,5 +262,5 @@ Have these limitations ready, and say them before you are asked (details in `HOW
 
 ```
 python stm32\multi\bridge\bridge.py        # then open http://localhost:8000/ and http://localhost:8000/live/
-Keys on the showcase: 1-4 process · R restart · D kick · T auto tour · H how it works · Space pause
+Keys (both pages): 1-4 process · R restart · D kick · P physics · H how it works · Space pause · T auto tour (showcase only)
 ```

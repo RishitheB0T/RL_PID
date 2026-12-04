@@ -83,7 +83,7 @@ between a web page and a local program). The page's buttons go the other way, in
 
 At start-up the board itself runs the step test of every agent and every fixed PID and keeps the
 results in RAM: the bridge prints them next to Python's numbers, and the page shows them.
-"Restart run" replays exactly that step test (one sample at rest with setpoint 0, then the step), on
+Restart (↻ or R) replays exactly that step test (one sample at rest with setpoint 0, then the step), on
 the chip and in the browser, so the live metrics after a restart equal the step-test table.
 
 **On the real board (STM32F407G-DISC1, 4 Dec 2026):** all four step tests equal Python's (CS1 15.1 %,
@@ -132,7 +132,7 @@ Without a board: `--link host` (the same C code on the PC, needs gcc) or `--link
 | `bridge/bridge.py` | The PC program: board ⇄ WebSocket, serves the page |
 | `bridge/board.py`, `layout.py`, `links.py` | The RAM block in Python; pyOCD / OpenOCD / CubeProgrammer / host / Renode links |
 | `../../showcase/engine/hardware.js` | `connectHardware()`: the board with the engine's API |
-| `../../showcase/live/index.html` | The live page |
+| `../../showcase/index.html?board` | The live page: the showcase page with the board as its data source (`showcase/live/` redirects there) |
 
 Measured sizes: 109 KB flash (of 1 MB), 32 KB RAM (of 128 KB), with all four trained agents
 (pendulum: `improved_v6r_seed4`). After a model changes, re-run `export_models_c.py`, build and flash.

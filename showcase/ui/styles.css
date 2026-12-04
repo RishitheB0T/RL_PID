@@ -234,3 +234,18 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line-st
 .chart-head h2 .muted { font-weight: 400; }
 @media (max-width: 1100px) { .phys-grid { grid-template-columns: 1fr; } }
 a.btn { color: inherit; text-decoration: none; display: inline-flex; align-items: center; }
+
+/* ---------- physics modal, board mode ---------- */
+.phys-h { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin: 6px 4px 4px; }
+.phys-h .muted { text-transform: none; letter-spacing: 0; font-weight: 400; }
+.badge-board { color: var(--muted); border: 1px solid var(--line-strong); }
+.badge-board.ok { color: #8fd19e; border-color: rgba(143, 209, 158, .45); }
+.badge-board.bad { color: var(--bad); border-color: rgba(255, 92, 122, .5); }
+.alert { margin: 10px 2px 0; padding: 8px 12px; font-size: 13px; color: var(--text); border: 1px solid rgba(255, 92, 122, .5); border-left: 3px solid var(--bad); border-radius: var(--radius); background: rgba(255, 92, 122, .06); }
+.alert b { color: var(--bad); font-weight: 600; }
+.seg + .seg, .board-only .seg { margin-bottom: 8px; }
+/* the plots stay in view while the controls on the left are scrolled */
+@media (min-width: 1201px) {
+  .plots-col { position: sticky; top: 12px; align-self: start; height: calc(100vh - 140px); min-height: 520px; }
+  #stage { height: clamp(240px, 40vh, 470px); }
+}

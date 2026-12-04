@@ -100,11 +100,12 @@ Here `φ` is the tilt, `w` the tilt rate and `v` the cart speed.
 | CS3 | normalised output y | actuator command | ±100 | 1 min | 2 min |
 | Pendulum | pole tilt φ (degrees, + = right) | PID output u in N; cart force F = −u | ±10 N | 0.02 s | 0.04 s |
 
-Both pages show this in a **Process physics** panel, with the equations filled in with the current
+Both pages (the live board page is the showcase page with the board as its data source) show this
+in a **Physics** window (button or key P, so the main view stays clean), with the equations filled in with the current
 parameter values and the live state (for the pendulum: tilt, tilt rate, cart position and speed,
 force on the cart, friction force, and the force needed to hold the lean). The full derivations
-below are also a page of their own: `showcase/how/` (the "How it works" tab of the live board page,
-and "Physics & derivations" on the showcase).
+below are also a page of their own: `showcase/how/` (linked from the **Physics** window, key P, on both the showcase
+and the live board page).
 
 ---
 
@@ -283,7 +284,7 @@ dashboard reproduces the published numbers exactly. **This is a real limitation 
 honestly:** a future version should be trained with setpoint changes at random points of the
 cycle.
 
-**Restart (R, or "Restart run" on the live board page)** replays the step test exactly: one
+**Restart (R, or the ↻ button)** replays the step test exactly: one
 sample at rest with setpoint 0, then the step. So right after a restart the scoreboard shows the
 step-test numbers (CS1 15.1 %, CS2 83.2 %, CS3 25.1 %, pendulum 16.2 %). The STM32 firmware does
 the same, with the same setpoint timing, so the board and the browser agree sample by sample.

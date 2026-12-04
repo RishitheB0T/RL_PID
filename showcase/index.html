@@ -27,9 +27,10 @@
 
     <div class="top-actions">
       <span class="badge badge-mock" id="mockBadge" hidden></span>
+      <span class="badge badge-board" id="boardBadge" hidden></span>
       <button class="btn ghost" id="tourBtn" title="Auto tour (T)"><span class="dot"></span>Auto tour</button>
+      <button class="btn ghost" id="physBtn" title="Process physics and formulas (P)">Physics</button>
       <button class="btn ghost" id="howBtn" title="How it works (H)">How it works</button>
-      <a class="btn ghost" href="how/" target="_blank" rel="noopener" title="Physics and derivations of every process">Physics &amp; derivations</a>
     </div>
   </header>
 
@@ -49,17 +50,8 @@
           <div class="hud" id="hud"></div>
           <div class="toast" id="toast"></div>
         </div>
+        <div class="alert" id="alertBox" hidden></div>
         <p class="proc-blurb" id="procBlurb"></p>
-      </div>
-
-      <div class="panel phys-panel">
-        <div class="chart-head"><h2>Process physics</h2><a class="link" href="how/#loop" target="_blank" rel="noopener">full derivations ↗</a></div>
-        <div class="phys-io" id="physIO"></div>
-        <pre class="phys-eq" id="physEq"></pre>
-        <div class="phys-grid">
-          <table class="phys-kv" id="physFacts"></table>
-          <table class="phys-kv" id="physState"></table>
-        </div>
       </div>
 
       <div class="panel controls">
@@ -86,8 +78,13 @@
             <button class="btn kick" id="kickUp" title="Kick (D)">⇡ Kick +</button>
             <button class="btn kick" id="kickDown" title="Kick down (Shift+D)">⇣ Kick −</button>
           </div>
+          <div class="chip-row board-only" id="boardDist" hidden></div>
           <label class="ctl-label small">Sensor noise <output id="noiseOut">0.000</output></label>
           <input type="range" id="noiseSlider" min="0" max="0.1" step="0.005" value="0">
+          <div class="board-only" hidden>
+            <label class="ctl-label small">Load at the process input <output id="loadOut">0.00</output></label>
+            <input type="range" id="loadSlider" min="-1" max="1" step="0.01" value="0">
+          </div>
         </div>
 
         <div class="ctl-group plant" style="grid-area:plant">
@@ -96,6 +93,10 @@
         </div>
 
         <div class="ctl-group compare" style="grid-area:cmp">
+          <div class="board-only" hidden>
+            <label class="ctl-label">Controller in charge</label>
+            <div class="seg" id="ctrlSeg" role="group" aria-label="Controller in charge"><button data-c="rl">RL agent</button><button data-c="fixed">Best fixed PID</button></div>
+          </div>
           <label class="switch">
             <input type="checkbox" id="compareToggle" checked>
             <span class="track"><span class="thumb"></span></span>
@@ -135,7 +136,7 @@
 
   <footer class="keys">
     <span><kbd>1</kbd>–<kbd>4</kbd> switch</span><span><kbd>Space</kbd> pause</span><span><kbd>D</kbd> kick</span>
-    <span><kbd>↑</kbd><kbd>↓</kbd> setpoint</span><span><kbd>R</kbd> reset</span><span><kbd>T</kbd> tour</span><span><kbd>H</kbd> how it works</span>
+    <span><kbd>↑</kbd><kbd>↓</kbd> setpoint</span><span><kbd>R</kbd> reset</span><span><kbd>T</kbd> tour</span><span><kbd>P</kbd> physics</span><span><kbd>H</kbd> how it works</span>
   </footer>
 
   <!-- ======== how it works ======== -->
@@ -175,6 +176,22 @@
         <div><h3>3 · Why it matters</h3><p>Every process here is <b>unstable</b>: left alone, its output runs away. A fixed setting is a compromise. The agent can be aggressive when far from the target and gentle when close, which is why it beats the best fixed PID.</p></div>
       </div>
       <p class="proc-blurb">The physics of every process, the exact discretisation, the cart-pole derivation (Lagrange), the PID law and the agent: <a class="link" href="how/" target="_blank" rel="noopener">open the full derivations ↗</a></p>
+    </div>
+  </div>
+
+  <!-- ======== process physics (formulas, constants, live state) ======== -->
+  <div class="modal" id="physModal" hidden>
+    <div class="modal-card">
+      <button class="btn icon close" id="physClose" aria-label="Close">✕</button>
+      <div class="eyebrow" id="physEyebrow">Process physics</div>
+      <h2 class="modal-title" id="physTitle">What is controlled, and how the process moves</h2>
+      <div class="phys-io" id="physIO"></div>
+      <pre class="phys-eq" id="physEq"></pre>
+      <div class="phys-grid">
+        <div><h3 class="phys-h">Constants with the current parameters</h3><table class="phys-kv" id="physFacts"></table></div>
+        <div><h3 class="phys-h">Right now <span class="muted">(updates live)</span></h3><table class="phys-kv" id="physState"></table></div>
+      </div>
+      <p class="proc-blurb">Step-by-step derivations of all four processes, the PID law and the agent: <a class="link" href="how/" target="_blank" rel="noopener" id="howLink">open the full derivations ↗</a></p>
     </div>
   </div>
 
