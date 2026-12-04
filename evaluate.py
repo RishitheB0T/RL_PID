@@ -79,7 +79,7 @@ setpoints = next(iter(results.values()))[0].r                 # every step test 
 ax1.step(np.arange(len(setpoints)) * case.DT, setpoints, "--", color="black", where="post", label="Setpoint")
 ax1.set_ylabel("Process output y")
 ax1.set_xlim(5 * case.DT, getattr(case, "PLOT_TIME", 8.0))   # a case file may set PLOT_TIME (CS3: 60)
-ax1.set_ylim(-0.2, 2.0)
+ax1.set_ylim(-0.2 * case.TEST_SETPOINT, 2.0 * case.TEST_SETPOINT)   # CS1-3: -0.2..2 (step to 1); CS4: step to 5 degrees
 ax2.set_ylabel("Kp chosen\n(same colours as above)")
 ax2.set_xlabel("Time (s)")
 for ax in (ax1, ax2):

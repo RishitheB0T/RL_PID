@@ -1,0 +1,10 @@
+Best fixed PID (from grid_search.py): Kp = 8.00, tau_i = 0.10, tau_d = 0.08
+Step test 0.0 -> 5.0 on CS4: inverted pendulum on a cart (cart-pole)
+Controller                       Overshoot % Settling s       ISE       IAE Completed Beats authors on all 4
+Best fixed PID                          15.9       0.44     1.816     0.600       yes                      -
+RL improved_v6b_seed0                   16.5       0.48     1.830     0.619       yes                      -
+RL improved_v6b_seed1                   16.1       0.46     1.809     0.599       yes                      -
+RL improved_v6b_seed2                   16.1       0.46     1.803     0.590       yes                      -
+RL improved_v6b_seed3                   16.3       0.44     1.813     0.597       yes                      -
+RL improved_v6b_seed4                   15.4       0.50     1.826     0.617       yes                      -
+AVERAGE improved_v6b (5 seeds)          16.1       0.47     1.816     0.604         -                      -

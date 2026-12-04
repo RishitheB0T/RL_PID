@@ -24,7 +24,7 @@ from core.versions import VERSIONS, gain_ranges, ANCHOR_KP_FACTOR, ANCHOR_TI_FAC
 
 OUT = os.path.join(ROOT, "showcase", "models")
 CASE_ID = "cs4"
-DEFAULT_AGENT = "improved_v6b_seed0"     # chosen in REPORT.md Section 10 (best validation score)
+DEFAULT_AGENT = "improved_v6b_seed2"     # the seed with the best validation score (never the final test)
 
 
 def f32(a):
