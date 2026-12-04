@@ -39,6 +39,7 @@ int main(void)
             }
         }
         else if (!strcmp(cmd, "setpoint")) { scanf("%lf", &v); hw_sim_set_setpoint(&s, v); }
+        else if (!strcmp(cmd, "setpointnow")) { scanf("%lf", &v); hw_sim_set_setpoint_now(&s, v); }
         else if (!strcmp(cmd, "kick")) { scanf("%lf", &v); hw_sim_kick(&s, v); }
         else if (!strcmp(cmd, "tap")) { scanf("%lf", &v); hw_sim_tap(&s, v); }
         else if (!strcmp(cmd, "load")) { scanf("%lf", &v); hw_sim_set_load(&s, v); }

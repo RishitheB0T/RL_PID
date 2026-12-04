@@ -77,8 +77,10 @@ def python_checks():
             for kind, value in sc["events"].get(str(k), []):
                 if kind == "param":     # the pendulum's Python names -> the engine's names
                     script += [f"param {PY_PARAM.get(key, key)} {v}" for key, v in value.items()]
+                elif kind == "setpoint":  # Python changes the setpoint exactly at that sample
+                    script.append(f"setpointnow {value}")
                 else:
-                    script.append(f"{kind} {value}")     # setpoint, kick, tap, load
+                    script.append(f"{kind} {value}")     # kick, tap, load
             script.append("step 1")
         s = c_run("\n".join(script))
         check("scenario: output y", [r[2] for r in s], sc["rl"]["y"], 1e-5)

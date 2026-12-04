@@ -177,6 +177,11 @@ dashboard reproduces the published numbers exactly. **This is a real limitation 
 honestly:** a future version should be trained with setpoint changes at random points of the
 cycle.
 
+**Restart (R, or "Restart run" on the live board page)** replays the step test exactly: one
+sample at rest with setpoint 0, then the step. So right after a restart the scoreboard shows the
+step-test numbers (CS1 15.1 %, CS2 83.2 %, CS3 25.1 %, pendulum 16.2 %). The STM32 firmware does
+the same, with the same setpoint timing, so the board and the browser agree sample by sample.
+
 Disturbances (kicks, load) are **not** delayed. Real disturbances arrive whenever they like, so
 that response is shown exactly as it happens.
 
@@ -281,8 +286,10 @@ never cuts off a value. Dotted vertical lines mark setpoint changes and disturba
   changes and noise samples.
 - **"Why does the setpoint wait?"** See section 6. It reproduces the conditions the agent was
   tested under, and it is a limitation we found and disclose.
-- **"Could this run on hardware?"** The same network runs on the STM32F407 board: about 0.49 ms
-  per decision at 168 MHz, with results identical to Python (see `stm32/`).
+- **"Could this run on hardware?"** Yes, and it does. All four agents run together on
+  the STM32F407 board: 0.56 to 0.58 ms per decision at 168 MHz, about 25 % CPU, with step tests
+  identical to Python. The live page (`showcase/live`) drives the board over the debug cable (see
+  `stm32/multi/README.md`).
 
 ---
 

@@ -343,6 +343,7 @@ static double gauss(uint32_t *state)
 
 /* ===== the sim (sim.js Sim) ===== */
 static uint32_t seed_of(const hw_sim_t *s) { return s->rng_seed; }
+static int in_trained_phase(const hw_sim_t *s);
 
 void hw_sim_init(hw_sim_t *s, const hw_proc_t *info, int ctrl, int compare, uint32_t seed)
 {
@@ -360,6 +361,8 @@ void hw_sim_init(hw_sim_t *s, const hw_proc_t *info, int ctrl, int compare, uint
 void hw_sim_reset(hw_sim_t *s, int has_setpoint, double setpoint)
 {
     int ctrl = s->main.ctrl;
+    if (s->has_pending) s->setpoint = s->pending;
+    s->has_pending = 0;
     if (has_setpoint) s->setpoint = setpoint;
     s->k = 0;
     s->acc = 0.0;
@@ -370,9 +373,11 @@ void hw_sim_reset(hw_sim_t *s, int has_setpoint, double setpoint)
     s->rng = seed_of(s);
     lane_init(&s->main, s, ctrl);
     if (s->has_twin) lane_init(&s->twin, s, 1 - ctrl);
-    if (s->setpoint != 0.0) {
-        metrics_begin(&s->main.metrics, s->info, HW_SEG_SETPOINT, 0, 0.0, s->setpoint, s->setpoint);
-        if (s->has_twin) metrics_begin(&s->twin.metrics, s->info, HW_SEG_SETPOINT, 0, 0.0, s->setpoint, s->setpoint);
+    if (s->setpoint != 0.0) {                   /* replay the step test: one sample at rest, then the step */
+        double sp = s->setpoint;
+        s->setpoint = 0.0;
+        hw_sim_step(s, NULL);
+        hw_sim_set_setpoint_now(s, sp);
     }
 }
 
@@ -382,6 +387,10 @@ int hw_sim_step(hw_sim_t *s, hw_sample_t *o)
     uint32_t k = s->k;
     double noise, load, r = s->setpoint;
     if (s->ran_away) return 0;
+    if (s->has_pending && in_trained_phase(s)) {
+        hw_sim_set_setpoint_now(s, s->pending);
+        r = s->setpoint;
+    }
     noise = s->noise > 0 ? s->noise * gauss(&s->rng) : 0.0;
     load = s->load + (s->impulse_left > 0 ? s->impulse_amount : 0.0);
     if (s->impulse_left > 0) s->impulse_left -= 1;
@@ -426,9 +435,25 @@ static void begin_all(hw_sim_t *s, int kind, double r, double step)
     if (s->has_twin) metrics_begin(&s->twin.metrics, s->info, kind, s->k, t, r, step);
 }
 
+static int in_trained_phase(const hw_sim_t *s)
+{
+    return s->main.until_decision == 1 % s->info->action_repeat;
+}
+
 void hw_sim_set_setpoint(hw_sim_t *s, double v)
 {
+    if (!in_trained_phase(s)) {
+        s->has_pending = 1;
+        s->pending = v;
+        return;
+    }
+    hw_sim_set_setpoint_now(s, v);
+}
+
+void hw_sim_set_setpoint_now(hw_sim_t *s, double v)
+{
     double step = v - s->setpoint;
+    s->has_pending = 0;
     s->setpoint = v;
     begin_all(s, HW_SEG_SETPOINT, v, step);
 }
@@ -520,7 +545,7 @@ hw_step_result_t hw_step_test(const hw_proc_t *info, int ctrl, int samples, doub
     hw_sim_init(&s, info, ctrl, 0, 1);
     hw_sim_step(&s, &smp);                      /* the last warm-up sample, setpoint still 0 */
     if (y_log) y_log[n++] = smp.y;
-    hw_sim_set_setpoint(&s, info->test_step);
+    hw_sim_set_setpoint_now(&s, info->test_step);
     for (i = 0; i < samples && !s.ran_away; i++) {
         hw_sim_step(&s, &smp);
         if (y_log) y_log[n++] = smp.y;

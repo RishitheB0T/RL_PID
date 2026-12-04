@@ -123,7 +123,7 @@ After a run-away (`|y| > yLimit`, or the pendulum falls) the sim stops advancing
 | `sim.setController('rl' \| 'fixed')` | swap the controller live (the twin takes the other one) |
 | `sim.setFixedGains({Kp, tau_i, tau_d})` | change the fixed PID used by `'fixed'` |
 | `sim.setCompare(bool)` | twin on/off (turning on starts it from the main sim's current state) |
-| `sim.reset()` | back to rest at t = 0, history and metrics cleared. Keeps params, noise, controller. |
+| `sim.reset()` | back to rest at t = 0, history and metrics cleared. Keeps params, noise, controller and setpoint; with a non-zero setpoint it replays the step test (one sample at rest, then the step at t = dt). |
 
 Disturbances (`kick`, `impulse`, `load`) and setpoint changes are logged as events.
 

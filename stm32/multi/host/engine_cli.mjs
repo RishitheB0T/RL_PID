@@ -32,6 +32,7 @@ while (i < tok.length) {
         t ? t.y : NaN, t ? t.u : NaN, t ? t.Kp : NaN, s.state ? s.state.x : 0, s.state ? s.state.theta : 0].join(' '));
     }
   } else if (cmd === 'setpoint') sim.setSetpoint(+tok[i++]);
+  else if (cmd === 'setpointnow') sim.setSetpoint(+tok[i++], { immediate: true });
   else if (cmd === 'kick') sim.kick(+tok[i++]);
   else if (cmd === 'tap') sim.tap(+tok[i++]);
   else if (cmd === 'load') sim.setLoad(+tok[i++]);

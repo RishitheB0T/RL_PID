@@ -562,7 +562,16 @@ the port, even after a reset. The loop through the real board therefore needs a 
 PA3 (RX) and GND. Until then the check was run with the board's controller code compiled on the PC
 (`pc_plant.py test --sim`): PASS for all three agents, with exactly the Python numbers in the table above.
 
-**Not yet done:** no board was connected when the firmware was built, so it has not been run on hardware, and the on-chip timing of one network decision has not been measured. The firmware prints both after `stm32\flash.bat`.
+**All four agents on the real board (4 Dec 2026).** The multi-agent firmware (`stm32/multi`) needs no serial
+adapter: the PC reads and writes the chip's RAM over the ST-LINK debug cable (SWD) while the program runs. It was
+built (109 KB flash, 32 KB RAM), flashed and verified on the STM32F407G-DISC1, and run through `bridge.py` (pyOCD).
+- **Step tests run by the chip at start-up:** CS1 15.1 % / ISE 0.106, CS2 83.2 % / 1.214, CS3 25.1 % / 1.122,
+  pendulum 16.2 % / 1.865: the same as Python for every agent.
+- **Timing at 168 MHz:** one network decision takes 555 to 584 µs (93,000 to 98,000 CPU cycles). The chip is busy
+  about 22 to 26 % of the time with the active process at real time, the slowest sample took about 1.1 ms, and no
+  sample was lost.
+- **Live:** switching process from the browser is instant, and the RL agent / fixed PID swap and the side-by-side
+  twin work on the chip.
 
 ---
 

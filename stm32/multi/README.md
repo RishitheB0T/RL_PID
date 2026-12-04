@@ -66,7 +66,7 @@ between a web page and a local program). The page's buttons go the other way, in
 | **Simulate the processes on the chip** | The four processes are mathematical models (the same ones the agents were trained on). Simulating them on the chip keeps the whole control loop (sense → decide → act) on the microcontroller, at its real sample time, with no PC timing in between. The earlier hardware-in-the-loop mode (process on the PC) is still available in `stm32/` for the single-agent firmware. | A real physical process (none available for four different case studies); process on the PC (the PC's timing and the link speed would be part of the loop). |
 | **All four agents in flash at once** | 4 × ~19 KB fits easily in 1 MB. Switching is then a pointer change: instant, no re-flashing. | Flashing a new agent each time (takes ~10 s and loses the state). |
 | **The same code structure as the browser engine** | One design, explained once. It also lets us test the C code against the browser engine sample by sample. | A separate design for the chip (two things to explain and test). |
-| **Network in float, process and PID in double** | The network was trained in PyTorch in float (32-bit), and the Cortex-M4 has a float unit: 0.49 ms per decision. The process and PID were simulated in double (64-bit) in Python and in the browser, so the chip does the same; they are only a few operations per sample. | All float (small differences from Python in the process); all double (the network would take ~4× longer). |
+| **Network in float, process and PID in double** | The network was trained in PyTorch in float (32-bit), and the Cortex-M4 has a float unit: 0.56-0.58 ms per decision, measured on the board. The process and PID were simulated in double (64-bit) in Python and in the browser, so the chip does the same; they are only a few operations per sample. | All float (small differences from Python in the process); all double (the network would take ~4× longer). |
 | **A "twin" run with the other controller** | The same process, same setpoints, same disturbances, same noise, controlled by the other controller in lock-step, so RL vs fixed PID is a fair side-by-side comparison on the chip. | Running them one after the other (the conditions would not be identical). |
 | **Python bridge + WebSocket** | A browser cannot open a USB debug probe; a small local program can. WebSocket is the standard way for a page to get a live stream from a local program. | Web USB (the ST-LINK is not a WebUSB device; would need its own driver code in the page). |
 
@@ -83,6 +83,12 @@ between a web page and a local program). The page's buttons go the other way, in
 
 At start-up the board itself runs the step test of every agent and every fixed PID and keeps the
 results in RAM: the bridge prints them next to Python's numbers, and the page shows them.
+"Restart run" replays exactly that step test (one sample at rest with setpoint 0, then the step), on
+the chip and in the browser, so the live metrics after a restart equal the step-test table.
+
+**On the real board (STM32F407G-DISC1, 4 Dec 2026):** all four step tests equal Python's (CS1 15.1 %,
+CS2 83.2 %, CS3 25.1 %, pendulum 16.2 %); one network decision 555-584 µs (93-98 k cycles at 168 MHz);
+CPU busy about 22-26 %; slowest sample about 1.1 ms; no lost samples over pyOCD.
 The same firmware (.elf) was also run on a simulated STM32F4 Discovery (Renode): it starts, its
 step tests give the Python numbers (CS1 15.1 % / ISE 0.106, CS2 83.2 % / 1.214, CS3 25.1 % / 1.122),
 and it answers the bridge's commands (switch, tap, controller, parameter).

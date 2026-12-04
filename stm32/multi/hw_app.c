@@ -48,7 +48,7 @@ static void status_out(int i)
              | (s->main.ctrl == HW_CTRL_FIXED ? HW_ST_FIXED : 0u)
              | (s->has_twin && s->twin.ran_away ? HW_ST_TWIN_RAN_AWAY : 0u);
     o->t = (float)(s->k * s->info->dt);
-    o->setpoint = (float)s->setpoint;
+    o->setpoint = (float)(s->has_pending ? s->pending : s->setpoint);   /* the setpoint asked for */
     o->noise = (float)s->noise;
     o->load = (float)s->load;
     for (j = 0; j < HW_MAX_PARAMS; j++) o->params[j] = j < s->info->n_params ? (float)s->params[j] : 0.0f;

@@ -134,6 +134,8 @@ typedef struct {
     int has_twin;
     uint32_t rng, rng_seed;       /* mulberry32 state, and the seed a reset returns to */
     double acc;                   /* fractional samples for real-time pacing */
+    int has_pending;              /* a setpoint change waiting for the agent's trained phase */
+    double pending;
 } hw_sim_t;
 
 typedef struct {                  /* one sample, as the engine's Sample */
@@ -153,7 +155,10 @@ hw_gains_t hw_action_to_gains(const hw_agent_t *a, const double action[4]);
 void hw_sim_init(hw_sim_t *s, const hw_proc_t *info, int ctrl, int compare, uint32_t seed);
 int  hw_sim_step(hw_sim_t *s, hw_sample_t *out);         /* one sample (returns 1); after a run-away nothing happens (returns 0) */
 void hw_sim_reset(hw_sim_t *s, int has_setpoint, double setpoint);
+/* new setpoint, as sim.js setSetpoint: it waits (at most action_repeat - 1 samples) until the phase
+ * of the decision cycle the agent was trained with; hw_sim_set_setpoint_now applies it at once */
 void hw_sim_set_setpoint(hw_sim_t *s, double v);
+void hw_sim_set_setpoint_now(hw_sim_t *s, double v);
 void hw_sim_kick(hw_sim_t *s, double amount);
 int  hw_sim_tap(hw_sim_t *s, double amount);              /* pendulum only; returns 0 otherwise */
 void hw_sim_impulse(hw_sim_t *s, double amount, double seconds);   /* seconds <= 0: default */
