@@ -190,6 +190,22 @@ static int uart_read_line(char *buf, int size)    /* waits for one line from the
 static uint32_t dwt_cycles(void) { return DWT->CYCCNT; }
 #endif
 
+/* ===== results kept in RAM, read over the ST-LINK debugger (no serial port needed) =====
+ * stm32/read_results.py finds this block's address in build/firmware/rlpid.map and reads it. */
+#define RLPID_LOG_LEN 400
+typedef struct {
+    uint32_t magic;                              /* 0x524C5044 ("RLPD") once the step test is done */
+    uint32_t sysclk_hz;
+    float overshoot, settling, ise, iae;         /* step test on the chip */
+    uint32_t completed;
+    float exp_overshoot, exp_settling, exp_ise, exp_iae;   /* measured in Python */
+    uint32_t policy_cycles;                      /* one network decision */
+    uint32_t step_cycles_max;                    /* slowest full controller step in the live loop */
+    uint32_t n_samples;                          /* live-loop samples so far */
+    float log[RLPID_LOG_LEN][3];                 /* live loop: setpoint, output, control input */
+} rlpid_results_t;
+volatile rlpid_results_t rlpid_results;
+
 /* ===== interrupts ===== */
 void SysTick_Handler(void) { HAL_IncTick(); }    /* 1 ms tick for HAL_GetTick / HAL_Delay */
 
@@ -228,6 +244,19 @@ int main(void)
     cycles = DWT->CYCCNT - t0;
     say("one network decision: %lu cycles = %.1f us\r\n", cycles,
         (double)cycles * 1e6 / (double)HAL_RCC_GetSysClockFreq());
+
+    rlpid_results.sysclk_hz = HAL_RCC_GetSysClockFreq();
+    rlpid_results.overshoot = m.overshoot;
+    rlpid_results.settling = m.settling;
+    rlpid_results.ise = m.ise;
+    rlpid_results.iae = m.iae;
+    rlpid_results.completed = (uint32_t)m.completed;
+    rlpid_results.exp_overshoot = EXPECTED_OVERSHOOT;
+    rlpid_results.exp_settling = EXPECTED_SETTLING;
+    rlpid_results.exp_ise = EXPECTED_ISE;
+    rlpid_results.exp_iae = EXPECTED_IAE;
+    rlpid_results.policy_cycles = cycles;
+    rlpid_results.magic = 0x524C5044u;
 
 #if RLPID_USE_PC_PLANT
     /* 2. hardware-in-the-loop: the process runs on the PC (stm32/pc_plant.py); the board only
@@ -282,7 +311,16 @@ int main(void)
         u = rlpid_controller_step(&ctrl, r, y);
         real_plant_write(u);
 #else
+        t0 = DWT->CYCCNT;
         u = rlpid_controller_step(&ctrl, r, y);
+        cycles = DWT->CYCCNT - t0;
+        if (cycles > rlpid_results.step_cycles_max) rlpid_results.step_cycles_max = cycles;
+        if (k < RLPID_LOG_LEN) {
+            rlpid_results.log[k][0] = r;
+            rlpid_results.log[k][1] = y;
+            rlpid_results.log[k][2] = u;
+        }
+        rlpid_results.n_samples = k + 1;
         y = rlpid_plant_step(&plant, u);
         if (fabsf(y) > RLPID_Y_LIMIT) {           /* ran away: restart the run */
             led(GPIO_PIN_14, 1);
