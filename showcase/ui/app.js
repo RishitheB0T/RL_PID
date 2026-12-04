@@ -123,15 +123,10 @@ function setSetpoint(v) {
   v = Math.min(hi, Math.max(lo, +(+v).toFixed(4)));
   alignedSetpoint(sim, v); $('spSlider').value = v; updateSetpointUI();
 }
-// The agent picks new gains every `actionRepeat` samples. In training, a setpoint change always
-// landed at the same point of that cycle (one sample after a decision), so new setpoints are
-// applied there too: at most one sample (0.1 s; CS3: 1 min) later than the click.
-function alignedSetpoint(sim, v) {
-  const ar = sim.info.actionRepeat || 1;
-  for (let i = 0; i < ar && sim.k % ar !== 1 % ar && !sim.ranAway; i++) sim.step();
-  sim.setSetpoint(v);
-}
-function updateSetpointUI() { const sim = sims[S.active]; $('spOut').textContent = fmtNum(sim.setpoint ?? +$('spSlider').value); fill($('spSlider')); }
+// The engine applies a new setpoint at the agent's trained point of its 0.2 s decision cycle
+// (at most one sample later), so live scores match the Python step test.
+function alignedSetpoint(sim, v) { sim.setSetpoint(v); }
+function updateSetpointUI() { const sim = sims[S.active]; $('spOut').textContent = fmtNum(sim.pendingSetpoint ?? sim.setpoint ?? +$('spSlider').value); fill($('spSlider')); }
 function kick(sign = 1) {
   const sim = sims[S.active], amt = sim.info.disturbances?.kick ?? 0.3;
   sim.disturb('kick', sign * amt); stage.burst('kick');
