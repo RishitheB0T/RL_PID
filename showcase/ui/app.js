@@ -35,9 +35,9 @@ const FIXED_TEST = {
 // one-click "what if" presets: exactly the robustness scenarios of the Python study
 // (ROBUSTNESS in cases/cs*.py, results/cs*_robustness.txt), so every preset has a reference result
 const PRESETS = {
-  cs1: [{ label: 'Pole a = 1.2 (more unstable)', set: { a: 1.2 } }, { label: 'Gain K = 0.8', set: { K: 0.8 } }],
-  cs2: [{ label: 'Dead time 0.5 s', set: { delay: 0.5 } }, { label: 'Gain K = 0.8', set: { K: 0.8 } }],
-  cs3: [{ label: 'Pole +20 %', set: { pole: 1.2 } }, { label: 'Gain −20 %', set: { K: 0.8 } }],
+  cs1: [{ label: 'Pole a = 1.2 (more unstable)', set: { a: 1.2 } }, { label: 'Gain K = 0.8', set: { K: 0.8 } }, { label: 'Gain K = 1.2', set: { K: 1.2 } }],
+  cs2: [{ label: 'Dead time 0.5 s', set: { delay: 0.5 } }, { label: 'Gain K = 0.8', set: { K: 0.8 } }, { label: 'Gain K = 1.2, dead time 0.3 s', set: { K: 1.2, delay: 0.3 } }],
+  cs3: [{ label: 'Pole +20 %', set: { pole: 1.2 } }, { label: 'Gain −20 %', set: { K: 0.8 } }, { label: 'Gain +20 %', set: { K: 1.2 } }],
   // pendulum: a robustness case, and a corner of the cart-mass x pole-length envelope (results/cs4_stress_test.txt)
   pendulum: [{ label: 'Cart mass +50 %', set: { mCart: 1.5 } }, { label: 'Pole length +20 %', set: { length: 0.6 } }, { label: 'Heavy cart + long pole', set: { mCart: 1.8, length: 0.7 } }],
 };

@@ -97,6 +97,15 @@ Stay on the browser showcase tab, CS1 selected.
    > "A kick is a sudden disturbance. Both controllers get exactly the same kick, at the same moment,
    > so any difference you see comes from the controller."
 
+4. Under **Tweak the process**, click the preset **Gain K = 1.2** (a magnet 20 % stronger).
+
+   **They see:** RL **27.2 %** overshoot, settles in **0.7 s**; fixed PID **43.9 %**, **2.3 s**.
+
+   **Say:**
+   > "The fixed PID was tuned for the nominal magnet. With a 20 % stronger one it overshoots by 44 %
+   > and needs 2.3 seconds; the agent sees the faster response, backs off its gains, and settles three
+   > times sooner."
+
 ### 2.2 The race is fair
 
 **Say (while it settles):**
@@ -113,11 +122,16 @@ Stay on the browser showcase tab, CS1 selected.
    > agent overshot by 99.7 % and took 58 minutes to settle. Mine gives 25.1 % and 7 minutes. The best
    > fixed PID gives 56.7 %."
 
-2. Under **Tweak the process**, click the preset **Pole +20 %**.
+2. Under **Tweak the process**, click the preset **Gain +20 %**.
+
+   **They see:** RL **46.5 %**, settles in **6 min**; fixed PID **88.0 %**, **16 min**.
 
    **Say:**
-   > "These presets are the robustness tests from the Python study. The agent was trained only on the
-   > nominal process, so this shows how it copes with a process that differs from its model."
+   > "Each preset changes the process by about 20 % and replays the same step from rest. The agent was
+   > trained only on the nominal process, so this shows how it copes with a process that differs from
+   > its model: here it overshoots half as much and settles in 6 minutes instead of 16."
+
+   (**Pole +20 %** works too: 30.8 % / 5 min against 62.1 % / 8 min.)
 
 ### 2.4 CS2: dead time (short)
 
@@ -127,6 +141,15 @@ Stay on the browser showcase tab, CS1 selected.
    > "Same process, but every command arrives 0.4 s late. The pulses on the cable are commands still in
    > transit. This one is hard for any PID: the agent still overshoots 83 %, but the best fixed PID
    > overshoots 123 %."
+
+2. Click the preset **Gain K = 1.2, dead time 0.3 s**.
+
+   **They see:** the agent settles in **10.2 s** (81 % overshoot); the fixed PID (108 %) never settles:
+   it keeps oscillating around the setpoint, and its IAE keeps growing.
+
+   **Say:**
+   > "With a stronger actuator the fixed PID's gains are too high for this delay, so it ends up in a
+   > steady oscillation. The agent turns its gains down and settles."
 
 ### 2.5 The inverted pendulum: adapting to change
 
@@ -217,6 +240,18 @@ Point at the last line of the **Scoreboard**: **"Step test run on the chip at st
    scoreboard shows **RL 23.9 % / 0.7 s / ISE 2.74 / IAE 0.88** against **fixed 56.1 % / 0.9 s /
    3.93 / 1.37**: the same numbers as in the browser, checked on the board on 4 Dec 2026. (**Cart
    mass +50 %** gives 16.7 % against 35.2 %.) Click **reset** next to "Tweak the process" afterwards.
+
+   Every process has one such preset. Checked on the board on 4 Dec 2026, identical in the browser:
+
+   | Process | Preset | RL agent: overshoot, settling, IAE | Best fixed PID |
+   |---|---|---|---|
+   | CS1 | Gain K = 1.2 | 27.2 %, 0.7 s, 0.16 | 43.9 %, 2.3 s, 0.29 |
+   | CS2 | Gain K = 1.2, dead time 0.3 s | 81.0 %, 10.2 s, 1.80 | 108.3 %, never settles (keeps oscillating) |
+   | CS3 | Gain +20 % | 46.5 %, 6 min, 2.00 | 88.0 %, 16 min, 3.83 |
+   | Pendulum | Heavy cart + long pole | 23.9 %, 0.72 s, 0.88 | 56.1 %, 0.90 s, 1.37 |
+
+   Each preset first puts the other parameters, noise and load back to normal and the RL agent in
+   charge, then replays the step from rest, so one click is enough.
 5. If they ask for the equations, press **P** (or the **Physics** button): the formulas, constants and
    live state of the process. **How it works** shows the loop; the full derivations open from there.
 
