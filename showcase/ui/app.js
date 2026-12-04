@@ -10,13 +10,20 @@ const STORY = {
   cs1: { label: 'Magnetic levitation', blurb: 'An <b>unstable</b> process: if nothing acts, the output runs away exponentially (like a levitating ball dropping or flying up to the magnet). The agent keeps it at the target and re-picks the PID gains every <b>0.2 s</b>.' },
   cs2: { label: 'Levitation with delay', blurb: 'The same unstable process, but every command arrives <b>0.4 s late</b> (dead time). Too much gain and it oscillates, too little and it runs away, so a plain P-controller only works for 1 &lt; Kp &lt; 3.3.' },
   cs3: { label: 'Runaway reactor', blurb: "The original paper's hardest case: a slow unstable process (time in minutes). Here the authors' agent overshot by <b>99.7 %</b> and took 58 min to settle; this agent's step test gives <b>25 %</b> and 7 min." },
-  pendulum: { label: 'Inverted pendulum', blurb: 'A pole balanced upright on a moving cart: the classic unstable mechanical system. The controller only has the cart force; the agent tunes the PID live while the cart keeps the pole up.' },
+  pendulum: { label: 'Inverted pendulum', blurb: 'A pole balanced upright on a cart: the classic unstable mechanical system. One PID on the tilt drives the cart force, and the agent re-tunes it every 0.04 s. The setpoint is a lean angle. Try <b>Heavier cart</b>: that is where the agent pulls clearly ahead of the fixed PID.' },
 };
 // best fixed PID on the Python step test (results/cs*_evaluate.txt), for the "verified" line
 const FIXED_TEST = {
   cs1: { overshoot: 19.9, settling: 2.5, ise: 0.122, iae: 0.310 },
   cs2: { overshoot: 122.6, settling: 9.6, ise: 1.933, iae: 2.678 },
   cs3: { overshoot: 56.7, settling: 9.0, ise: 1.844, iae: 3.179 },
+};
+// one-click "what if" presets per process (plant parameter changes)
+const PRESETS = {
+  cs1: [{ label: 'More unstable', set: { a: 1.3 } }, { label: 'Weaker actuator', set: { K: 0.7 } }],
+  cs2: [{ label: 'Longer delay', set: { delay: 0.5 } }, { label: 'More unstable', set: { a: 1.15 } }],
+  cs3: [{ label: 'Pole +20 %', set: { pole: 1.2 } }, { label: 'Gain −20 %', set: { K: 0.8 } }],
+  pendulum: [{ label: 'Heavier cart', set: { mCart: 1.8 } }, { label: 'Longer pole', set: { length: 0.8 } }],
 };
 const WINDOW = { cs1: 20, cs2: 30, cs3: 120, pendulum: 12 };
 const SPEEDS = [0.25, 0.5, 1, 2, 4];
@@ -27,7 +34,7 @@ const S = { sims: {}, order: [], active: null, paused: false, speed: 1, compare:
 const { sims, mocked, order } = await loadSims({ compare: true });
 S.sims = sims; S.order = order;
 // every process starts with a step from rest, like the Python step test
-for (const id of order) { const sm = sims[id]; sm.step(); if (sm.info.kind !== 'pendulum') alignedSetpoint(sm, sm.info.testStep ?? 1); }
+for (const id of order) { const sm = sims[id]; sm.step(); if (sm.info.kind !== 'pendulum') alignedSetpoint(sm, sm.info.testStep ?? 1); else sm.disturb('kick', sm.info.disturbances?.kick ?? 3); }
 $('mockBadge').hidden = !Object.keys(mocked).length;
 $('mockBadge').textContent = Object.values(mocked).some(v => v.startsWith('mock')) ? 'mock engine' : 'pendulum model: training';
 if (Object.keys(mocked).length) $('mockBadge').title = Object.entries(mocked).map(([k, v]) => `${k}: ${v}`).join('\n');
@@ -97,6 +104,13 @@ function switchTo(id) {
     inp.oninput = () => { sim.setParam(p.key, +inp.value); upd(); };
     upd(); box.appendChild(wrap);
   }
+  const pr = document.createElement('div'); pr.className = 'chip-row presets';
+  for (const p of PRESETS[id] || []) {
+    const c = document.createElement('button'); c.className = 'chip'; c.textContent = p.label;
+    c.onclick = () => { for (const [k, v] of Object.entries(p.set)) sim.setParam(k, v); switchTo(id); toast(p.label, Object.entries(p.set).map(([k, v]) => `${k} = ${v}`).join(', ')); };
+    pr.appendChild(c);
+  }
+  box.appendChild(pr);
   $('noiseSlider').max = info.kind === 'pendulum' ? 0.02 : 0.05;
   $('noiseSlider').step = info.kind === 'pendulum' ? 0.001 : 0.0025;
   $('noiseSlider').value = sim.noise ?? 0;
@@ -294,11 +308,10 @@ function renderMetrics(sim) {
 function renderVerified() {
   const id = S.active, p = sims[id].info.published, fx = FIXED_TEST[id];
   if (!p) { $('verified').innerHTML = `<span class="tag">step test</span><span>Python step-test numbers appear here once this agent is trained.</span>`; return; }
-  const u = sims[id].info.timeUnit;
-  $('verified').innerHTML = `<span class="tag">verified · Python step test 0→1</span>
-    <span>Overshoot <b style="color:var(--rl)">${p.overshoot}%</b>${fx ? ` vs <b style="color:var(--fx)">${fx.overshoot}%</b>` : ''}</span>
-    <span>Settling <b style="color:var(--rl)">${p.settling} ${u}</b>${fx ? ` vs <b style="color:var(--fx)">${fx.settling} ${u}</b>` : ''}</span>
-    <span>ISE <b style="color:var(--rl)">${p.ise}</b>${fx ? ` vs <b style="color:var(--fx)">${fx.ise}</b>` : ''}</span>`;
+  const u = sims[id].info.timeUnit, r = (v, d) => (+v).toFixed(d);
+  const vs = (k, d, unit = '') => `<b style="color:var(--rl)">${r(p[k], d)}${unit}</b>${fx ? ` vs <b style="color:var(--fx)">${r(fx[k], d)}${unit}</b>` : ''}`;
+  $('verified').innerHTML = `<span class="tag">Python step test${fx ? ', RL vs best fixed PID' : ''}:</span>
+    <span>overshoot ${vs('overshoot', 1, '%')}</span><span>settling ${vs('settling', id === 'pendulum' ? 2 : 1, ' ' + u)}</span><span>ISE ${vs('ise', 3)}</span>`;
 }
 
 function renderTabs() {
