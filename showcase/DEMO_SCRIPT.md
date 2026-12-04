@@ -9,7 +9,15 @@ The numbers quoted here were checked on the real board and in the browser on 4 D
 
 ---
 
-## 0. Before the viva (10 minutes, at home or before you go in)
+## 0. Before the viva
+
+**Quick way (about 1 minute):** plug the board in, close STM32CubeIDE, then double-click
+**`start_demo.bat`** in the project folder. A black "RL-PID bridge" window opens (leave it open; it
+lists the four on-chip step tests), and after about 8 seconds your browser opens two tabs: the
+showcase and the live board page. Then press F11. Do not also run `showcase\run_showcase.bat`: both
+use port 8000.
+
+**Step by step (the same thing by hand, if the quick way fails):**
 
 1. **Plug the board in** with the mini-USB cable into the ST-LINK port (the top connector, labelled
    "USB ST-LINK"). The power and COM LEDs light, and after a second the green LED starts blinking.
