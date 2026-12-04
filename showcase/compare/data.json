@@ -1,0 +1,105 @@
+{
+  "about": "Every number here was measured by this project's code (files named in 'source') or comes from the cited paper's own result files. Lower is better for every metric. RL rows are averages over all trained seeds (no best-seed picking). CS1/CS2 times are seconds; CS3 times are the authors' time unit (samples of 1).",
+  "metrics": ["overshoot_pct", "settling", "ise", "iae"],
+  "metric_labels": {"overshoot_pct": "Overshoot (%)", "settling": "Settling time", "ise": "ISE (squared error)", "iae": "IAE (absolute error)"},
+  "references": {
+    "authors_mppo": {
+      "label": "2022 paper's RL agent (m-PPO)",
+      "cite": "Shuprajhaa T., Sujit S. K., Srinivasan K., 'Reinforcement learning based adaptive PID controller design for control of linear/nonlinear unstable processes', Applied Soft Computing 128 (2022) 109450, Elsevier",
+      "why": "The peer-reviewed study this project reproduces: an RL agent that tunes a PID for exactly these unstable processes. Scored from the authors' own result files with our scoring."
+    },
+    "ppo_paper_recipe": {
+      "label": "Standard PPO, paper's recipe (our reproduction)",
+      "cite": "Schulman J. et al., 'Proximal Policy Optimization Algorithms', arXiv:1707.06347 (2017); Stable-Baselines3 defaults",
+      "why": "PPO is the most widely used deep-RL algorithm and the default in Stable-Baselines3. Trained here with the authors' reward and settings, 3 seeds."
+    },
+    "best_rule": {
+      "label": "Best published tuning rule",
+      "cite": "Kaya I., 'Simple and Optimal PI/PID Tuning Formulae for Unstable Time Delay Processes', ELECO 2017",
+      "why": "Closed-form PI/PID formulas designed specifically for unstable processes with dead time (optimal ISTE / IST2E). The best of its four rules on each process is shown."
+    },
+    "best_fixed_pid": {
+      "label": "Best possible fixed PID",
+      "cite": "Grid search over Kp, tau_i, tau_d (grid_search.py), tuned on the very test it is scored on",
+      "why": "The strongest any constant-gain PID can do on this test - an upper bound for classical PID, not a typical one."
+    },
+    "ours": {
+      "label": "This project: improved_v6b (RL-tuned PID)",
+      "cite": "REPORT.md Section 8; results/cs*_targets.txt",
+      "why": "Average of 5 independently trained agents."
+    }
+  },
+  "step_test": {
+    "cs1": {
+      "process": "G(s) = 1/(s - 1)", "level": "Easy", "time_unit": "s",
+      "source": "results/cs1_evaluate.txt, results/cs1_targets.txt",
+      "rows": {
+        "authors_mppo":     [57.8, 1.70, 0.142, 0.266],
+        "ppo_paper_recipe": [55.4, 2.23, 0.143, 0.291],
+        "best_rule":        {"name": "Kaya 2017 PI (ISTE)", "values": [25.9, 1.80, 0.131, 0.293]},
+        "best_fixed_pid":   [19.9, 2.50, 0.122, 0.310],
+        "ours":             [19.4, 1.20, 0.112, 0.204]
+      }
+    },
+    "cs2": {
+      "process": "G(s) = e^(-0.4s)/(s - 1)", "level": "Medium (dead time)", "time_unit": "s",
+      "source": "results/cs2_evaluate.txt, results/cs2_targets.txt",
+      "note": "The 2022 paper gives no numbers for this process. The paper's PPO recipe learned to give no control at all here (output stays at 0).",
+      "rows": {
+        "ppo_paper_recipe": [0.0, 20.0, 20.0, 20.0],
+        "best_rule":        {"name": "Kaya 2017 PID (IST2E)", "values": [177.0, 10.40, 2.531, 2.935]},
+        "best_fixed_pid":   [122.6, 9.60, 1.933, 2.678],
+        "ours":             [92.5, 6.88, 1.332, 2.070]
+      }
+    },
+    "cs3": {
+      "process": "G(s) = (0.77248s - 0.1727)/(3.1s - 1) (the paper's hardest case)", "level": "Hard", "time_unit": "samples",
+      "source": "results/cs3_evaluate.txt, results/cs3_targets.txt",
+      "rows": {
+        "authors_mppo":     [99.7, 58.0, 11.266, 17.785],
+        "best_rule":        {"name": "Kaya 2017 PI (IST2E)", "values": [134.4, 10.0, 3.210, 3.609]},
+        "best_fixed_pid":   [56.7, 9.0, 1.844, 3.179],
+        "ours":             [33.1, 6.2, 1.174, 1.727]
+      }
+    }
+  },
+  "monte_carlo": {
+    "about": "200 random processes, every parameter changed by up to +-20 %, sensor noise 0.01. ISE median and 90th percentile; 'ran_away' = runs that blew up.",
+    "source": "results/stress_test.txt, REPORT.md Section 8.9",
+    "cs1": {"ours": [0.118, 0.126, 0], "best_fixed_pid": [0.128, 0.135, 0], "best_rule": [0.132, 0.147, 0]},
+    "cs2": {"ours": [1.626, 17.3, 0], "best_fixed_pid": [3.098, 411.4, 0], "best_rule": [8.649, 12328, 1]},
+    "cs3": {"ours": [1.287, 1.532, 0], "best_fixed_pid": [2.091, 2.418, 0], "best_rule": [4.000, 269.0, 0]}
+  },
+  "control_effort": {
+    "about": "Total actuator movement sum|u[k]-u[k-1]| on the nominal step test (lower = less actuator wear).",
+    "source": "results/control_effort.txt",
+    "cs1": {"ours": 23.9, "best_fixed_pid": 24.6, "best_rule": 20.6},
+    "cs2": {"ours": 17.1, "best_fixed_pid": 27.2, "best_rule": 34.1},
+    "cs3": {"ours": 135.4, "best_fixed_pid": 190.7, "best_rule": 508.3}
+  },
+  "edge": {
+    "source": "commit c420df8 (stm32/read_results.py, values read from the chip's RAM over ST-LINK); REPORT.md Section 9",
+    "board": "STM32F407G-DISC1 (ARM Cortex-M4F, 168 MHz)",
+    "agent": "CS1 improved_v6b seed 2 (the seed with the best validation score)",
+    "decision_cycles": 82818,
+    "decision_ms": 0.49,
+    "sample_period_ms": 100,
+    "budget_used_pct": 0.49,
+    "flash_bytes": 45052,
+    "ram_bytes": 3664,
+    "on_chip": [15.1, 0.90, 0.106, 0.164],
+    "python": [15.1, 0.90, 0.106, 0.164],
+    "c_vs_python_max_output_diff": 8.5e-8,
+    "pc_reference": {
+      "about": "The same trained network run the usual way, in Python with Stable-Baselines3/PyTorch (model.predict, 1 thread). Measured on a cloud x86 Xeon CPU, 5000 calls.",
+      "decision_ms": 0.10
+    }
+  },
+  "limitations": [
+    "Steps down (e.g. 1.5 -> 0.5): the best fixed PID is better on all three processes. Validation tests were all upward steps.",
+    "Load disturbance on CS3: the agents recover more slowly than the fixed controllers (6.2 vs 3-4 samples). Disturbances were never in training.",
+    "CS1: 2 of 5 seeds miss the 1.40 s settling target of the best rule (1.50 s, 1.60 s); the 5-seed average passes.",
+    "The best fixed 2-DOF PID (an extra setpoint-weight knob, tuned on the test itself) has lower error than every RL agent on CS1/CS2.",
+    "A PC runs the network faster per decision (about 0.10 ms vs 0.49 ms); the board's advantage is that it needs no PC and fits in 44 KB."
+  ]
+}

@@ -40,6 +40,7 @@ class RLPIDEnv(gym.Env):     # "extends gym.Env" in Java terms
         self.noise_std = noise_std
         self.hold_steps = hold_steps or case.HOLD_STEPS
         # "**dict" passes the dictionary's entries as named arguments: Process(K=1.2)
+        self.process_params = process_params
         self.process = case.Process(**(process_params or {}))
         self.pid = PID(case.DT, case.U_LIMIT)
         # The agent outputs 3 (or 4) sliders in -1..+1 and sees 3 numbers.
@@ -71,6 +72,11 @@ class RLPIDEnv(gym.Env):     # "extends gym.Env" in Java terms
     # ----- start a new run -----
     def reset(self, seed=None, options=None):
         super().reset(seed=seed)               # seeds self.np_random (setpoints and noise)
+        if self.version.randomize and not self.test and self.process_params is None:
+            # improved_v6r: a new process with random parameters for every training run, e.g. a longer pole
+            ranges = self.case.TRAIN_PARAMS    # {"name": (lowest, highest), ...}
+            self.process = self.case.Process(**{name: float(self.np_random.uniform(lo, hi))
+                                                for name, (lo, hi) in ranges.items()})
         self.r = self._setpoints()             # setpoint of every sample
         self.y = np.full(len(self.r), self.process.reset())   # true output history
         self.u = np.full(len(self.r), np.nan)  # control input history (for plots)

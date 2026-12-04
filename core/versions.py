@@ -65,6 +65,8 @@ class Version:
                               # - or "anchor": around the case file's ANCHOR_PID (see above)
     weight_b: bool = False    # True = the agent has a 4th slider for the setpoint weight b
     band_bonus: float = 0.0   # reward added per sample inside the 2 % band (improved_v6)
+    randomize: bool = False   # True = every training run uses random process parameters from the case
+                              # file's TRAIN_PARAMS (improved_v6r); tests always use the nominal process
     log_std_init: float = None  # PPO's starting exploration noise, log of its std (None = SB3 default 0,
                                 # std 1); improved_v6b: -1.6, std 0.2 = small tries around the anchor PID
     note: str = ""            # one-line description
@@ -119,6 +121,9 @@ VERSIONS = {
                              note="v5 + gains anchored on the best fixed PID + bonus inside the 2 % band"),
     "improved_v6b":  Version(reward_overshoot, "worst", "anchor", band_bonus=BAND_BONUS, log_std_init=-1.6,
                              note="v6 + small starting exploration (std 0.2 instead of 1)"),
+    "improved_v6r":  Version(reward_overshoot, "worst", "anchor", band_bonus=BAND_BONUS, log_std_init=-1.6,
+                             randomize=True,
+                             note="v6b + every training run on a randomly changed process (TRAIN_PARAMS; CS4)"),
     "improved_v6c":  Version(reward_overshoot, "worst", "anchor", band_bonus=5 * BAND_BONUS, log_std_init=-1.6,
                              note="v6b + 5x band bonus (pushes settling time; tried on CS1)"),
 }

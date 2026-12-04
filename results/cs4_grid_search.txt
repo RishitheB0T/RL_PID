@@ -1,0 +1,3 @@
+Grid search on the CS4: inverted pendulum on a cart (cart-pole) step test (smallest ISE): 68921 gain sets x 21 values of b
+  Best fixed PID      : Kp = 8.00, tau_i = 0.10, tau_d = 0.08, b = 1.00  ->  overshoot 15.9 %, settling 0.44 s, ISE 1.816, IAE 0.600, completed yes
+  Best fixed 2-DOF PID: Kp = 8.00, tau_i = 3.10, tau_d = 0.06, b = 0.95  ->  overshoot 4.8 %, settling 0.20 s, ISE 1.733, IAE 0.460, completed yes

@@ -83,6 +83,7 @@ core/         pid.py         the PID controller
 cases/        cs1.py         case study 1: G(s) = 1/(s - 1)
               cs2.py         case study 2: G(s) = e^(-0.4s)/(s - 1)  (with dead time)
               cs3.py         case study 3: the authors' CS3, (0.77248s - 0.1727)/(3.1s - 1)
+              cs4.py         case study 4: inverted pendulum on a cart (CartPole-v1), see showcase/models/CS4_PENDULUM.md
               template.py    blank template for a new case study
 stm32/        the controller in C and the firmware for the STM32F4 Discovery (see stm32/README.md)
 tests/        automatic checks (measured results, processes, tuning rules, v6, C code = Python)
@@ -127,7 +128,7 @@ Use `cs2` or `cs3` instead of `cs1` for the other case studies.
 Reward versions: `paper`, `improved`, `improved_v2`, `improved_v3`, `improved_v4`,
 `improved_v4n`, `improved_v4n2` (earlier final for CS1), `improved_v5` (gain ranges chosen per
 case study), `improved_v6` (gains anchored on the best fixed PID), **`improved_v6b`** (final, all
-three processes) and `improved_v6c`. See `core/versions.py`.
+three processes) and `improved_v6c`, and `improved_v6r` (v6b trained on randomly changed processes; CS4). See `core/versions.py`.
 
 ## Running on an STM32F4 (ARM Cortex-M4)
 
