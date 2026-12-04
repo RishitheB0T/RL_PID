@@ -1,21 +1,7 @@
 
 # Design journey: every version, why it was made and what it gave
 
-This chapter follows the project in the order the work was done. Each step names the problem I saw, the change I made, the alternatives I considered and the measured result. All versions are kept in one table in `core/versions.py`, so each can be re-trained exactly.
-
-The work went through these phases:
-
-| Phase | Work | Main outcome |
-|---|---|---|
-| 1 | Reproduce the base paper on CS1 | Same behaviour as the authors' agent |
-| 2 | Redesign the reward and the gain ranges on CS1 (7 versions) | improved_v4n2 beats the authors on all four metrics |
-| 3 | Move to CS2 (dead time) | Every CS1 version fails; improved_v5 with per-process ranges works |
-| 4 | Three-process study with targets fixed before training | improved_v6b meets every target on CS1, CS2, CS3 |
-| 5 | Robustness, stress and explanation studies | Monte Carlo, envelope, control effort, gain schedules |
-| 6 | Port to C and the STM32F407 | C = Python; firmware ≈ 45 KB |
-| 7 | Inverted pendulum (CS4), 4 training rounds | improved_v7b |
-| 8 | Browser showcase | Same maths as Python, verified sample by sample |
-| 9 | Multi-agent firmware with live control over the debug cable | All four agents on the board, results = Python |
+This chapter follows the project in the order the work was done: for each step, the problem, the change, the alternatives and the measured result. All versions are kept in one table in `core/versions.py`, so each can be re-trained exactly. The phases were: (1) reproduce the paper on CS1; (2) redesign the reward and gain ranges on CS1; (3) move to CS2; (4) a three-process study with targets fixed before training; then robustness studies, the STM32 port, the pendulum, the browser showcase and the multi-agent firmware (Chapters 6–9).
 
 ## Phase 1: reproducing the paper (version "paper")
 
@@ -77,7 +63,7 @@ The work went through these phases:
 
 **Lesson.** The gain range is part of the problem definition. An agent will push against a limit if the reward prefers that direction, so the limits must surround the region where good controllers actually exist.
 
-![All CS1 agents on the step test: the reproduction ("paper"), each improved version, and the final improved_v4n2 agents.](figures/cs1_all_agents.png){width=95%}
+![All CS1 agents on the step test: the reproduction ("paper"), each improved version, and the final improved_v4n2 agents.](figures/cs1_all_agents.png){width=75%}
 
 ## Phase 3: the second process, and why the CS1 versions failed
 

@@ -1,11 +1,11 @@
 
 # Interactive showcase
 
-Numbers in tables are convincing to a specialist but not to a general audience. To demonstrate the project, I built a browser-based showcase in which the trained agents control the four processes live, side by side with the best fixed PID.
+To demonstrate the project to a general audience, I built a browser-based showcase in which the trained agents control the four processes live, side by side with the best fixed PID.
 
 **The principle:** the browser runs the same mathematics as the Python project, with the same trained networks, and a script proves that the numbers match Python to about one part in a million. The pictures only draw the output; they never change it.
 
-![The showcase: the pendulum agent (cyan) against the best fixed 2-DOF PID (orange), with the plots of the output, the control input, the gains in use and the live scoreboard.](figures/pendulum_v7b.png){width=100%}
+![The showcase: the pendulum agent (cyan) against the best fixed 2-DOF PID (orange), with the plots of the output, the control input, the gains in use and the live scoreboard.](figures/pendulum_v7b.png){width=62%}
 
 ## Architecture
 
@@ -56,7 +56,7 @@ The agent picks new gains every two samples. In training and in the Python step 
 
 Each signal always has the same colour (RL agent cyan, fixed PID orange, setpoint white dashed, control effort purple), and the page itself is neutral grey so that only the data carries colour. A **Physics** window shows the equations of the current process filled in with live values, and a separate page presents the full derivations of Chapter 3.
 
-![CS2 with its dead time drawn as pulses travelling down the cable.](figures/cs2_levitation_delay.png){width=80%}
+![CS2 with its dead time drawn as pulses travelling down the cable.](figures/cs2_levitation_delay.png){width=48%}
 
 ## Controls
 

@@ -31,14 +31,14 @@ for t in d.tables:
             elif ri % 2 == 0:
                 tcPr.append(el('w:shd', **{'w:val':'clear','w:color':'auto','w:fill':'F2F6FB'}))
             mar = el('w:tcMar')
-            for s in ('top','bottom'): mar.append(el(f'w:{s}', **{'w:w':'40','w:type':'dxa'}))
+            for s in ('top','bottom'): mar.append(el(f'w:{s}', **{'w:w':'15','w:type':'dxa'}))
             for s in ('left','right'): mar.append(el(f'w:{s}', **{'w:w':'80','w:type':'dxa'}))
             tcPr.append(mar)
             for p in c.paragraphs:
                 p.paragraph_format.space_after = Pt(0); p.paragraph_format.space_before = Pt(0)
                 p.paragraph_format.alignment = WD_ALIGN_PARAGRAPH.LEFT
                 for r in p.runs:
-                    r.font.size = Pt(9)
+                    r.font.size = Pt(8.5)
                     if ri == 0: r.font.bold = True; r.font.color.rgb = RGBColor(255,255,255)
     # repeat header row
     trPr = t.rows[0]._tr.get_or_add_trPr(); trPr.append(el('w:tblHeader'))
@@ -46,8 +46,9 @@ for t in d.tables:
 for p in d.paragraphs:
     if p.style.name.lower().startswith('heading') and p.text.strip() == 'Contents':
         p.style = [s for s in d.styles if s.name == 'TOC Heading'][0]
-        p.paragraph_format.page_break_before = True
-        for r in p.runs: r.font.size = Pt(18); r.font.bold = True; r.font.color.rgb = RGBColor(0x1F,0x3A,0x5F)
+        p.paragraph_format.page_break_before = False
+        p.paragraph_format.space_before = Pt(14)
+        for r in p.runs: r.font.size = Pt(15); r.font.bold = True; r.font.color.rgb = RGBColor(0x1F,0x3A,0x5F)
 # title page: center + extra lines
 paras = d.paragraphs
 title = next(p for p in paras if p.style.name == 'Title')
@@ -75,6 +76,9 @@ for p in d.paragraphs:
 for p in d.paragraphs:
     if p.text.strip()=='' and p._p.xpath('.//w:drawing'):
         p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+for p in d.paragraphs:
+    if p.style.name.lower().startswith('heading 1') and p.text.strip() in ('Abstract',):
+        p.paragraph_format.page_break_before = True
 # footer page numbers
 sec = d.sections[0]
 fp = sec.footer.paragraphs[0] if sec.footer.paragraphs else sec.footer.add_paragraph()

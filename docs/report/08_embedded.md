@@ -67,7 +67,7 @@ The agents used are each process's seed with the best *validation* score, not th
 | One network decision | 82,818 CPU cycles = **0.49 ms** at 168 MHz | – |
 | Share of the 100 ms sample used | about 0.5 % | – |
 
-![Live loop on the STM32, read from the chip's RAM over the debug cable: setpoint, output and control input of the live loop on the chip (CS1 agent).](figures/stm32_live_loop.png){width=80%}
+![Live loop on the STM32, read from the chip's RAM over the debug cable: setpoint, output and control input of the live loop on the chip (CS1 agent).](figures/stm32_live_loop.png){width=55%}
 
 This experience led directly to the design of Stage 3: if the debug cable can read and write RAM while the program runs, it can carry the whole live interface.
 
@@ -124,7 +124,7 @@ On the real STM32F407G-DISC1, at start-up the chip runs the step test of every a
 
 The firmware was afterwards updated with the final pendulum agent (improved_v7b, with the setpoint weight b) and run again on the real board. Its on-chip step test gives Python's 0.0 % overshoot and 0.32 s settling (ISE 1.812), against 4.8 % for the fixed 2-DOF PID twin, as shown in the figure below.
 
-![The live page driving the real board: the pendulum agent and its fixed 2-DOF twin, the gains in use and the on-chip step test.](figures/board_v7b.png){width=100%}
+![The live page driving the real board: the pendulum agent and its fixed 2-DOF twin, the gains in use and the on-chip step test.](figures/board_v7b.png){width=62%}
 
 | LED / button | Meaning |
 |---|---|

@@ -1,7 +1,7 @@
 
 # Verification and testing
 
-A result is only as good as the checks behind it. The project uses several independent layers of checking.
+The results rest on several independent layers of checking.
 
 | Check | What it shows |
 |---|---|
@@ -16,19 +16,13 @@ A result is only as good as the checks behind it. The project uses several indep
 | Renode simulation | The unchanged firmware file runs on a simulated STM32F4 Discovery and gives the Python numbers |
 | 35 automatic unit tests (`tests/`) | Models, measured results, tuning rules, v6 logic, CS4 and C/Python agreement stay correct after every change |
 
-**Fairness rules followed throughout:**
-
-- RL results are averages over all trained seeds; no best-seed picking.
-- Checkpoints are chosen on validation tests; the final test is used only once, at the end.
-- Targets were fixed before training, and the number of rounds was limited in advance.
-- The fixed baselines are tuned on the very test they are scored on, which favours them, not the agent.
-- The authors' agent is scored from their own result files with the same scoring code as every other controller.
+**Fairness rules followed throughout:** RL results are averages over all trained seeds (no best-seed picking); checkpoints are chosen on validation tests and the final test is used only once; targets were fixed before training and the number of rounds limited in advance; the fixed baselines are tuned on the very test they are scored on, which favours them; and the authors' agent is scored from their own result files with the same scoring code as every other controller.
 
 # Discussion
 
 ## What made the difference
 
-Looking back over all the versions, three ideas made the largest difference:
+Three ideas made the largest difference:
 
 1. **Make failure the worst outcome.** With the authors' small crash penalty, an agent can learn that crashing early is cheaper than tracking badly (improved seed 2 on CS1), or that doing nothing is safest (every small-penalty agent on CS2). Charging the worst-case penalty for every remaining step removed this loophole.
 2. **Search where good controllers exist.** The agents pushed their gains against the range limits whenever the limits excluded the good region (τi on CS1, Kp on CS2). The fixed-gain check, and later the anchor mapping centred on the best fixed PID, put the search in the right place.

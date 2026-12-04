@@ -1,9 +1,9 @@
 
 # Method: the controller, the learning problem and the scoring
 
-This chapter describes the parts that stayed the same through the whole project: the PID implementation, the training environment, the PPO settings, the step test and the baselines. Chapter 5 then describes the parts that were changed, one decision at a time.
+This chapter covers what stayed the same through the project (PID, environment, PPO settings, step test, baselines); Chapter 5 covers what was changed.
 
-![The RL-tuned PID loop. Every two samples the agent looks at the setpoint and the last two measurements and chooses new PID gains; every sample the PID computes the control input with the gains it currently has.](figures/loop_diagram.png){width=95%}
+![The RL-tuned PID loop. Every two samples the agent looks at the setpoint and the last two measurements and chooses new PID gains; every sample the PID computes the control input with the gains it currently has.](figures/loop_diagram.png){width=75%}
 
 ## The PID implementation
 

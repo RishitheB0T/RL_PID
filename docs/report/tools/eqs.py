@@ -25,7 +25,7 @@ for f in sorted(glob.glob("[01]*.md")):
         render(tex, p)
         from PIL import Image
         w,_ = Image.open(p).size
-        return f"![]({p[len('build_md/'):]}){{width={w/DPI*0.95:.2f}in}}\\ "
+        return f"![]({p[len('build_md/'):]}){{width={w/DPI*0.82:.2f}in}}\\ "
     s = re.sub(r"\$\$(.+?)\$\$", rep, s, flags=re.S)
     open("build_md/"+f,"w").write(s)
 print("ok")

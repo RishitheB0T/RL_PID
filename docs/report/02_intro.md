@@ -3,23 +3,17 @@
 
 ## Motivation
 
-A controller's job is simple to state: keep a measured quantity (a temperature, a level, a position, an angle) at a wanted value, called the *setpoint*, by adjusting an input to the process. The PID controller is by far the most common way of doing this in industry. It is cheap, it is understood by every control engineer, and it has only three numbers to set.
+A controller keeps a measured quantity (a temperature, a level, a position, an angle) at a wanted value, the *setpoint*, by adjusting an input to the process. The PID controller is by far the most common way of doing this in industry: it is cheap, well understood and has only three numbers to set.
 
-Those three numbers are also its weakness. They are normally tuned once, for one operating point, and then left alone. When the process behaves differently (a heavier load, a different setpoint, ageing equipment), the fixed gains are no longer the best ones.
+Those three numbers are also its weakness. They are tuned once, for one operating point, and left alone; when the process behaves differently (a heavier load, a different setpoint, ageing equipment), they are no longer the best ones.
 
-The problem is sharpest for **open-loop unstable processes**. A stable process left alone settles somewhere; an unstable one does not. Its output grows on its own, like a ball balanced on top of a hill, a pole balanced on a hand, or an exothermic reactor that heats itself faster the hotter it gets. For such processes a poorly tuned controller does not merely perform badly: the output runs away. Classical tuning rules for unstable processes exist, but they are derived for one assumed model and still give one fixed set of gains.
+The problem is sharpest for **open-loop unstable processes**, whose output grows on its own if nobody acts: a ball balanced on a hill, a pole balanced on a hand, an exothermic reactor that heats itself faster the hotter it gets. A poorly tuned controller does not merely perform badly here: the output runs away. Classical tuning rules for unstable processes exist, but they assume one model and still give one fixed set of gains.
 
-Reinforcement learning offers a different idea. Instead of choosing the gains once, an agent watches the loop and keeps re-choosing the gains while it runs. It learns how to do this by practising thousands of times on a simulation and being rewarded for good behaviour. Shuprajhaa, Sujit and Srinivasan [1] showed that this works for unstable processes. Their paper was the starting point of this project.
+Reinforcement learning offers a different idea: an agent watches the loop and keeps re-choosing the gains while it runs, having learned how by practising thousands of times on a simulation. Shuprajhaa, Sujit and Srinivasan [1] showed that this works for unstable processes; their paper was the starting point of this project.
 
 ## Problem statement
 
-The base paper's agent controls the unstable processes, but its responses still overshoot strongly (57.8 % on the simplest process and 99.7 % on the hardest), and it was compared mainly with a classical PID. The questions this project set out to answer were:
-
-1. Can the published RL-tuned PID be reproduced from its description and code?
-2. Can it be made clearly better, and *why* does each change help?
-3. Does the improved method still beat strong, fair baselines (the best published tuning rules and the best possible fixed PID), not just a weak classical controller?
-4. Does it work on harder processes: one with dead time, and a nonlinear mechanical one?
-5. Can the trained controller run in real time on a low-cost microcontroller?
+The base paper's agent controls the unstable processes, but still overshoots strongly (57.8 % on the simplest process and 99.7 % on the hardest) and was compared mainly with a classical PID. This project asks whether the method can be reproduced, made clearly better (and why each change helps), still beat strong and fair baselines, work on harder processes (dead time, a nonlinear mechanical system), and run in real time on a low-cost microcontroller.
 
 ## Objectives
 
@@ -31,21 +25,9 @@ The base paper's agent controls the unstable processes, but its responses still 
 - Port the trained controller to C and run it on an STM32F407 microcontroller, checking that the results are identical to Python.
 - Build an interactive demonstration that shows the controller working, on screen and on the board.
 
-## What was achieved, in brief
-
-| Area | Outcome |
-|---|---|
-| Reproduction | The authors' reward and settings reproduce their behaviour (55.4 % overshoot against their 57.8 %). Their published step responses were replayed through my simulation to within 1.3 × 10⁻¹⁵. |
-| Improvement on CS1 | improved_v4n2 beats the authors' agent on all four metrics for each of its 3 seeds; the final improved_v6b improves further (19.4 % / 1.20 s / 0.112 / 0.204). |
-| Three processes | improved_v6b meets every pre-set target on average on CS1, CS2 and CS3; 5 of 5 seeds pass on CS2 and CS3, 3 of 5 on CS1. |
-| Robustness | Lowest median and 90th-percentile ISE in a 200-process Monte Carlo study on all three processes; never ran away. |
-| Pendulum (CS4) | Four training rounds; the final agent (improved_v7b) has 3.1 % average overshoot against 15.9 % for the best fixed PID, and halves the typical overshoot of the best fixed 2-DOF PID over 200 random pendulums. |
-| Hardware | All four agents run together on an STM32F407; on-chip step tests equal Python's; one decision takes 555–584 µs at 168 MHz. |
-| Demonstration | A browser showcase with the same maths as Python (matched to about 10⁻⁶), able to drive the real board live. |
-
 ## Organisation of this report
 
-Chapter 2 explains the background: PID control, unstable processes, reinforcement learning and the base paper. Chapter 3 derives the models of the four processes. Chapter 4 describes how the RL problem was set up and how controllers are scored. Chapter 5 is the heart of the report: the sequence of design decisions, each with its reason, the alternatives and the result. Chapter 6 gives the results on CS1–CS3, and Chapter 7 covers the inverted pendulum. Chapter 8 describes the embedded implementation, Chapter 9 the interactive showcase, and Chapter 10 how the work was verified. Chapters 11 to 13 discuss the results, the limitations and future work, and Chapter 14 concludes.
+Chapter 2 gives the background and Chapter 3 the process models. Chapter 4 sets up the learning problem and the scoring. Chapter 5 gives every design decision with its reason and result. Chapters 6–9 cover the results on CS1–CS3, the pendulum, the STM32 implementation and the showcase. Chapters 10–14 cover verification, discussion, limitations, future work and the conclusion.
 
 # Background
 
@@ -88,13 +70,7 @@ Many tuning formulas exist for stable processes (Ziegler–Nichols, Cohen–Coon
 
 **The idea in one line:** an *agent* learns what to do by trying actions in an *environment* and receiving a *reward* that says how good the result was.
 
-In this project:
-
-- the **environment** is the simulated process together with the PID controller;
-- the **agent** is a small neural network;
-- its **observation** (what it sees) is the setpoint, the output now and the output one sample ago;
-- its **action** (what it does) is a new set of PID gains, chosen every two samples;
-- its **reward** is high when the output tracks the setpoint closely and very low when the output runs away.
+In this project the **environment** is the simulated process with its PID; the **agent** is a small neural network; its **observation** is the setpoint, the output now and the output one sample ago; its **action** is a new set of PID gains every two samples; and its **reward** is high when the output tracks the setpoint closely and very low when it runs away.
 
 Training repeats short runs ("episodes") many times. After each batch of experience, the network is adjusted so that actions that led to higher total reward become more likely. A trained agent is a fixed network: at test time it is no longer learning, it simply maps what it sees to a set of gains.
 
@@ -104,9 +80,7 @@ PPO [2] is the most widely used deep-RL algorithm for continuous actions and is 
 
 The base paper used a modified PPO (m-PPO). The authors' published code uses Stable-Baselines3 PPO with its default settings, and so does this project, which keeps the comparison like-for-like.
 
-## The base paper: Shuprajhaa, Sujit and Srinivasan (2022)
-
-T. Shuprajhaa, S. K. Sujit and K. Srinivasan, *"Reinforcement learning based adaptive PID controller design for control of linear/nonlinear unstable processes"*, Applied Soft Computing 128 (2022) 109450 [1].
+## The base paper: Shuprajhaa, Sujit and Srinivasan (2022) [1]
 
 The paper trains a PPO-based agent that sets the PID gains online for open-loop unstable processes, using the gain formulas given above. In the setup reproduced from the authors' code, the agent outputs three numbers between −1 and +1 that are stretched into the ranges Kp 0–20, τi 0–2 and τd 0–2, and is trained for 500,000 steps. Its reward is a small penalty on the squared error, −min(0.01·e², 5), plus a bonus of about +2 while the output is within 0.01 of the setpoint, and a penalty of −20 when the output runs away.
 
@@ -116,8 +90,4 @@ While reproducing the paper I found three differences between the paper's text a
 
 ## Gap addressed by this project
 
-- The paper's agent still overshoots heavily, and the reasons are not analysed.
-- It is compared mainly with a classical PID, not with the best published rules for unstable processes or with the best fixed PID that is possible on the test.
-- Robustness, dead time, a nonlinear mechanical process and an embedded implementation are not covered.
-
-This project addresses each of these points, and keeps every comparison honest: the baselines are as strong as I could make them, and the cases where the agent loses are reported as clearly as the cases where it wins.
+The paper's agent still overshoots heavily, the reasons are not analysed, it is compared mainly with a classical PID rather than the best published rules or the best possible fixed PID, and robustness, dead time, a nonlinear process and an embedded implementation are not covered. This project addresses each of these points and keeps every comparison honest: the baselines are as strong as I could make them, and the cases where the agent loses are reported as clearly as those where it wins.

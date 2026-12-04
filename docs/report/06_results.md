@@ -45,7 +45,7 @@ The two CS1 seeds that fail (0 and 1) miss only one target: they settle in 1.50 
 | CS2 | improved_v5: 103.4 % / 7.37 s / 1.795 / 2.763 | 92.5 % / 6.88 s / 1.332 / 2.070, better on all four |
 | CS3 | authors' agent: 99.7 % / 58.0 / 11.266 / 17.785 | 33.1 % / 6.2 / 1.174 / 1.727 |
 
-![How many times lower each metric is than the 2022 paper's agent (paper's value ÷ my 5-seed average). On the hard process CS3 the settling time, ISE and IAE are 9–10 times lower.](figures/times_better.png){width=100%}
+![How many times lower each metric is than the 2022 paper's agent (paper's value ÷ my 5-seed average). On the hard process CS3 the settling time, ISE and IAE are 9–10 times lower.](figures/times_better.png){width=80%}
 
 ## What the agent actually does
 
@@ -58,7 +58,7 @@ A fixed PID uses the same gains throughout the response. The agent re-chooses th
 
 This is a *gain schedule* within one response, something a fixed PID cannot do. It is the reason the agent can beat the best fixed PID even though that PID was tuned on this very test.
 
-![Gains chosen by the agents during the step test. Bottom row: the gains divided by the fixed PID the agent started from.](figures/gain_schedule.png){width=100%}
+![Gains chosen by the agents during the step test. Bottom row: the gains divided by the fixed PID the agent started from.](figures/gain_schedule.png){width=80%}
 
 ## Robustness: noise and model mismatch
 
@@ -139,7 +139,7 @@ The agent moves the actuator less than the best fixed PID on all three processes
 
 Per seed, the envelope is about as large as the best fixed PID's, and on CS3 clearly larger than the published rule's. Inside the envelope the agent is better: among the cells where both work, its ISE is lower than the best fixed PID's in 81 of 81 (CS1), 26 of 27 (CS2) and 54 of 63 (CS3) cells, **161 of 171 in total**, and lower than the best rule's in 64 of 81, 18 of 28 and 36 of 54.
 
-![Operating envelope: where each controller works on a 9 × 9 grid of process changes.](figures/operating_envelope.png){width=85%}
+![Operating envelope: where each controller works on a 9 × 9 grid of process changes.](figures/operating_envelope.png){width=60%}
 
 **Monte Carlo.** 200 random processes, with every parameter changed by up to ±20 % (CS2 dead time 0.3, 0.4 or 0.5 s) and sensor noise 0.01.
 
@@ -152,11 +152,3 @@ Per seed, the envelope is about as large as the best fixed PID's, and on CS3 cle
 Under realistic uncertainty the agent has the lowest median *and* the lowest 90th-percentile ISE on all three processes. It never ran away, and it had the fewest never-settled runs on CS2 and CS3.
 
 ![Monte Carlo study: ISE of each controller over 200 random processes.](figures/monte_carlo.png){width=100%}
-
-## Summary of this chapter
-
-- improved_v6b meets every target fixed before training, on average, on all three processes.
-- It beats the authors' agent on all four metrics on CS1 and CS3, with about ten times lower ISE on CS3.
-- It does so by scheduling its gains within each response, mainly the integral time.
-- It is robust: lowest ISE in the Monte Carlo study on all three processes, never runs away, and uses less control effort than the best fixed PID.
-- Its weak points are steps down, disturbances on CS3 and CS2 with a longer dead time. These are discussed in Chapter 12.
