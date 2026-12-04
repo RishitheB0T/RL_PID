@@ -144,6 +144,17 @@ Stay on the browser showcase tab, CS1 selected.
    > whole grid of masses and lengths it wins about half the cells, so it is not better everywhere.
    > Its gain is adaptation, not beating every fixed design."
 
+3. Click the preset **Heavy cart + long pole** (cart 1.8 kg, pole half-length 0.7 m). One click also
+   puts noise, load and friction back to 0 and replays the 0 → 5° step.
+
+   **They see:** the agent wins on every score: **23.9 %** overshoot against **56.1 %**, settling
+   **0.7 s** against **0.9 s**, ISE **2.74** against **3.93**, IAE **0.88** against **1.37**.
+
+   **Say:**
+   > "This is the corner of the test grid furthest from the nominal pendulum. The fixed PID was tuned
+   > for the nominal one and overshoots by more than half; the agent sees the slower response and
+   > re-tunes, so it overshoots less than half as much and settles sooner."
+
 ### 2.6 How it matches Python (30 seconds)
 
 **Say:**
@@ -201,9 +212,11 @@ Point at the last line of the **Scoreboard**: **"Step test run on the chip at st
 2. Scroll the controls down to **Controller in charge** and click **Best fixed PID**: the main
    controller and the twin swap (the plots stay in view while you scroll).
 3. Click **RL agent** to swap back.
-4. On the pendulum, click the preset **Cart mass +50 %**: the chip replays the step test on the heavier
-   cart and the scoreboard shows **RL 16.7 %, fixed 35.2 %**, as in Python. Click **reset** next to
-   "Tweak the process" afterwards.
+4. On the pendulum, click the preset **Heavy cart + long pole**: the chip clears noise, load and
+   friction, puts the RL agent in charge, and replays the 0 → 5° step on the changed pendulum. The
+   scoreboard shows **RL 23.9 % / 0.7 s / ISE 2.74 / IAE 0.88** against **fixed 56.1 % / 0.9 s /
+   3.93 / 1.37**: the same numbers as in the browser, checked on the board on 4 Dec 2026. (**Cart
+   mass +50 %** gives 16.7 % against 35.2 %.) Click **reset** next to "Tweak the process" afterwards.
 5. If they ask for the equations, press **P** (or the **Physics** button): the formulas, constants and
    live state of the process. **How it works** shows the loop; the full derivations open from there.
 

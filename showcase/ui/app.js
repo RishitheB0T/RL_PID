@@ -39,7 +39,7 @@ const PRESETS = {
   cs2: [{ label: 'Dead time 0.5 s', set: { delay: 0.5 } }, { label: 'Gain K = 0.8', set: { K: 0.8 } }],
   cs3: [{ label: 'Pole +20 %', set: { pole: 1.2 } }, { label: 'Gain −20 %', set: { K: 0.8 } }],
   // pendulum: a robustness case, and a corner of the cart-mass x pole-length envelope (results/cs4_stress_test.txt)
-  pendulum: [{ label: 'Cart mass +50 %', set: { mCart: 1.5 } }, { label: 'Pole length +20 %', set: { length: 0.6 } }, { label: 'Heavy cart 1.8 kg + long pole 0.7 m', set: { mCart: 1.8, length: 0.7 } }],
+  pendulum: [{ label: 'Cart mass +50 %', set: { mCart: 1.5 } }, { label: 'Pole length +20 %', set: { length: 0.6 } }, { label: 'Heavy cart + long pole', set: { mCart: 1.8, length: 0.7 } }],
 };
 const WINDOW = { cs1: 20, cs2: 30, cs3: 120, pendulum: 12 };
 const SPEEDS = [0.25, 0.5, 1, 2, 4];
@@ -210,16 +210,22 @@ function switchTo(id) {
   for (const p of PRESETS[id] || []) {
     const c = document.createElement('button'); c.className = 'chip'; c.textContent = p.label;
     c.onclick = () => {
-      // change the plant, then replay the standard step test from rest on it, so the scoreboard
-      // is directly comparable with the Python robustness results
+      // a clean start: every other parameter back to its default, no noise, no load, the RL agent in
+      // charge; then change the plant and replay the standard step test from rest on it, so the
+      // scoreboard is directly comparable with the Python robustness results
+      $('noiseSlider').value = 0; $('noiseOut').textContent = '0.000'; fill($('noiseSlider'));
       if (BOARD) {
-        Promise.all(Object.entries(p.set).map(([k, v]) => sim.setParam(k, v)))
+        $('loadSlider').value = 0; fill($('loadSlider'));
+        sim.resetParams()
+          .then(() => Promise.all([sim.setNoise(0), sim.setLoad(0), sim.setController('rl'),
+            ...Object.entries(p.set).map(([k, v]) => sim.setParam(k, v))]))
           .then(() => reset())
           .then(() => setTimeout(() => switchTo(id), 250))
           .catch(boardErr);
         toast(p.label, 'step test replayed on the changed process');
         return;
       }
+      sim.resetParams(); sim.setNoise(0); sim.setLoad(0); sim.setController('rl');
       for (const [k, v] of Object.entries(p.set)) sim.setParam(k, v);
       const start = sim.info.kind === 'pendulum' ? 0 : sim.info.setpointRange[0];
       sim.setSetpoint(start, { immediate: true }); reset(); sim.setSetpoint(start + (sim.info.testStep ?? 1));
@@ -271,6 +277,7 @@ function reset() {
   chartY.resetRanges(); chartU.resetRanges(); chartG.resetRanges();
   if (BOARD) {                   // the board replays the step test itself (one sample at 0, then the step)
     $('alertBox').hidden = true;
+    if (show.paused) setPaused(false);     // a restart should always be seen running
     return sim.reset({ setpoint: sim.info.testStep }).catch(boardErr);
   }
   sim.reset(); sim.step();
