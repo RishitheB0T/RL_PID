@@ -144,7 +144,7 @@ a load disturbance and a change to the process parameters.
 | CS1 | below 1e-6 | 15.1 % / 0.9 s / 0.106 |
 | CS2 | 1.4e-8 | 83.2 % / 5.7 s / 1.214 |
 | CS3 | 2.0e-8 | 25.1 % / 7 min / 1.122 |
-| Pendulum | 1.3e-8 | 16.1 % / 0.46 s / 1.803 |
+| Pendulum | below 1e-6 | 16.2 % / 0.54 s / 1.865 |
 
 The tiny differences come from float rounding. The metrics agree to all printed digits.
 
@@ -241,7 +241,7 @@ never cuts off a value. Dotted vertical lines mark setpoint changes and disturba
 | Kick + / − | The output jumps instantly (pendulum: the tilt jumps by 3°). It is a sudden disturbance, like `live_demo.py`. |
 | Sensor noise | Gaussian noise on the *measured* output, i.e. what the PID and the agent see. |
 | Tweak the process | Changes the plant parameters live. The agent was trained only on the nominal plant, so this tests robustness to a plant that differs from the model. |
-| Preset buttons | Exactly the robustness scenarios of the Python study (`ROBUSTNESS` in `cases/cs*.py`), so each one has a reference result in `results/cs*_robustness.txt`. |
+| Preset buttons | Change the process, then replay the standard step test from rest on it. They are the robustness scenarios of the Python study (`ROBUSTNESS` in `cases/cs*.py`, results in `results/cs*_robustness.txt`); the pendulum's "heavy cart + long pole" is a corner of the cart-mass × pole-length test grid (`results/cs4_stress_test.txt`). |
 | Race against the best fixed PID | Shows or hides the orange twin. |
 | Auto tour (T) | A scripted demo: for each process a step, a kick and a second step, then the next process. |
 
@@ -251,11 +251,15 @@ never cuts off a value. Dotted vertical lines mark setpoint changes and disturba
 
 1. **Timing sensitivity** (section 6): the agent expects setpoint changes at one point of its
    0.2 s decision cycle.
-2. **Pendulum at nominal settings:** RL and the best fixed PID are practically equal (16.1 % vs
-   15.9 % overshoot). The agent's advantage shows when the plant changes: with the cart 50 %
-   heavier, this agent (seed 2) gets 24.2 % against 35.2 % for the fixed PID. A two-degree-of-freedom
-   fixed PID does better still at nominal settings (4.8 %), so the RL gain is about adapting to
-   change, not about beating every fixed design.
+2. **Pendulum at nominal settings:** RL and the best fixed PID are practically equal (16.2 % vs
+   15.9 % overshoot). The pendulum agent in the showcase (`improved_v6r_seed4`) was trained on
+   pendulums with randomly changed masses and lengths, and its advantage shows when the plant
+   changes. With the cart 50 % heavier, it gets 16.7 % overshoot against 35.2 % for the fixed PID.
+   With a 1.8 kg cart and a 0.7 m half-length, it gets 23.9 % against 56.1 %. Across a whole grid of
+   cart masses and pole lengths it is better in only about half the cells (26 of 49 by ISE), so it is
+   not better everywhere. A fixed PID that handles the setpoint separately (2-DOF) does even better
+   at nominal settings (4.8 %), so the RL gain is about adapting to change, not about beating every
+   fixed design.
 3. **CS2 still overshoots a lot** (83 %), even though that beats the best fixed PID's 123 %. Dead
    time on an unstable process is hard for any PID.
 4. **The pendulum cart drifts**, because only the tilt is controlled. Holding the cart's position
