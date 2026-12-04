@@ -52,7 +52,7 @@ static void status_out(int i)
     o->noise = (float)s->noise;
     o->load = (float)s->load;
     for (j = 0; j < HW_MAX_PARAMS; j++) o->params[j] = j < s->info->n_params ? (float)s->params[j] : 0.0f;
-    for (j = 0; j < 3; j++) o->fixed[j] = (float)s->fixed[j];
+    for (j = 0; j < 4; j++) o->fixed[j] = (float)s->fixed[j];
     o->last_y = (float)s->main.last_y;
     o->last_u = (float)s->main.last_u;
     metrics_out(&o->main, &s->main.metrics, s->info->dt);
@@ -90,6 +90,7 @@ static void push_record(int proc, const hw_sample_t *s)
     r->Kp = (float)s->Kp;
     r->tau_i = (float)s->tau_i;
     r->tau_d = (float)s->tau_d;
+    r->b = (float)s->b;
     r->x = (float)s->state[0];
     r->theta = (float)s->state[2];
     if (s->has_twin) {
@@ -98,10 +99,11 @@ static void push_record(int proc, const hw_sample_t *s)
         r->twin_Kp = (float)s->twin_Kp;
         r->twin_tau_i = (float)s->twin_tau_i;
         r->twin_tau_d = (float)s->twin_tau_d;
+        r->twin_b = (float)s->twin_b;
         r->twin_x = (float)s->twin_state[0];
         r->twin_theta = (float)s->twin_state[2];
     } else {
-        r->twin_y = r->twin_u = r->twin_Kp = r->twin_tau_i = r->twin_tau_d = NAN;
+        r->twin_y = r->twin_u = r->twin_Kp = r->twin_tau_i = r->twin_tau_d = r->twin_b = NAN;
         r->twin_x = r->twin_theta = NAN;
     }
     BARRIER();

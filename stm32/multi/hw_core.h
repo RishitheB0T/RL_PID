@@ -40,6 +40,7 @@ typedef struct {
     int gain_anchor;              /* 1 = improved_v6 mapping around the anchor PID, 0 = linear */
     double anchor[3], td_span, kp_factor, ti_factor;     /* anchor mapping */
     double low[4], high[4];                               /* linear mapping */
+    double b_low, b_high;         /* 4th output (if any): setpoint weight b = b_low + (a4 + 1)/2 * (b_high - b_low) */
 } hw_agent_t;
 
 typedef struct {
@@ -60,7 +61,7 @@ typedef struct {
     int n_params;
     hw_param_t params[HW_MAX_PARAMS];
     double dist_kick, dist_tap, dist_impulse, dist_load;  /* default disturbance sizes */
-    double fixed[3];              /* best fixed PID: Kp, tau_i, tau_d */
+    double fixed[4];              /* best fixed PID: Kp, tau_i, tau_d, setpoint weight b (1 = plain PID) */
     double expected[4];           /* Python step test: overshoot %, settling, ISE, IAE */
     int has_expected;
     const hw_agent_t *agent;      /* NULL = no trained model yet: both controllers are the fixed PID */
@@ -125,7 +126,7 @@ typedef struct {
 typedef struct {
     const hw_proc_t *info;
     double params[HW_MAX_PARAMS];
-    double fixed[3];              /* the fixed PID in use (setFixedGains) */
+    double fixed[4];              /* the fixed PID in use (setFixedGains): Kp, tau_i, tau_d, b */
     double noise, load, setpoint, impulse_amount;
     int impulse_left;
     uint32_t k;
@@ -140,10 +141,10 @@ typedef struct {
 
 typedef struct {                  /* one sample, as the engine's Sample */
     uint32_t k;
-    double t, r, y, y_seen, u, load, Kp, tau_i, tau_d;
+    double t, r, y, y_seen, u, load, Kp, tau_i, tau_d, b;   /* b = setpoint weight */
     int decided, ctrl, ran_away;
     int has_twin, twin_ran_away;
-    double twin_y, twin_u, twin_Kp, twin_tau_i, twin_tau_d;
+    double twin_y, twin_u, twin_Kp, twin_tau_i, twin_tau_d, twin_b;
     double state[4], twin_state[4];   /* pendulum only */
 } hw_sample_t;
 

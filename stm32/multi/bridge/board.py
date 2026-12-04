@@ -174,7 +174,7 @@ class Board:
             procs[p["id"]] = {
                 "k": st.k, "t": st.t, "setpoint": st.setpoint, "noise": st.noise, "load": st.load,
                 "params": {key: st.params[j] for j, key in enumerate(p["paramKeys"])},
-                "fixedGains": {"Kp": st.fixed[0], "tau_i": st.fixed[1], "tau_d": st.fixed[2]},
+                "fixedGains": {"Kp": st.fixed[0], "tau_i": st.fixed[1], "tau_d": st.fixed[2], "b": st.fixed[3]},
                 "controller": "fixed" if st.flags & L.ST_FIXED else "rl", "compare": bool(st.flags & L.ST_COMPARE),
                 "ranAway": bool(st.flags & L.ST_RAN_AWAY),
                 "metrics": {"segment": seg, "total": tot, "twin": twin}}

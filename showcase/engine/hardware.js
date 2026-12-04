@@ -15,7 +15,7 @@
 import { PROCESSES, byId } from './processes.js';
 
 const COLUMNS = ['k', 't', 'r', 'y', 'ySeen', 'u', 'load', 'Kp', 'Ki', 'Kd', 'tau_i', 'tau_d',
-  'twinY', 'twinU', 'twinKp', 'twinKi', 'twinKd', 'x', 'theta'];
+  'twinY', 'twinU', 'twinKp', 'twinKi', 'twinKd', 'x', 'theta', 'b', 'twinB'];
 
 class HardwareSim {
   constructor(hw, proc, historySize) {
@@ -40,7 +40,7 @@ class HardwareSim {
     const tw = s.twin;
     const st = s.state;
     const vals = { ...s, twinY: tw ? tw.y : NaN, twinU: tw ? tw.u : NaN, twinKp: tw ? tw.Kp : NaN,
-      twinKi: tw ? tw.Ki : NaN, twinKd: tw ? tw.Kd : NaN, x: st ? st.x : NaN, theta: st ? st.thetaDeg : NaN };
+      twinKi: tw ? tw.Ki : NaN, twinKd: tw ? tw.Kd : NaN, twinB: tw ? tw.b : NaN, x: st ? st.x : NaN, theta: st ? st.thetaDeg : NaN };
     if (this.last && s.k < this.last.k) this._clear();   // the process was reset on the board
     for (const key of COLUMNS) this.cols[key][this.head] = vals[key] ?? NaN;
     this.head = (this.head + 1) % this.cap;

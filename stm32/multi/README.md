@@ -15,7 +15,7 @@ runs on the microcontroller. The only cable is the ST-LINK USB cable already use
 ## How it works, in plain words
 
 **1. Four "brains" in flash, one active at a time.** Each trained agent is a small neural network:
-3 inputs → 64 → 64 → 3 outputs, about 4,600 numbers. Four of them take about 75 KB of the chip's
+3 inputs → 64 → 64 → 3 outputs (4 for the pendulum agent, whose 4th output is the setpoint weight b), about 4,600 numbers. Four of them take about 75 KB of the chip's
 1 MB of flash. The weights are copied from the same files the browser showcase uses
 (`showcase/models/<case>.json`) by `export_models_c.py`, so the board, the browser and Python run
 the same agents.
@@ -76,7 +76,8 @@ between a web page and a local program). The page's buttons go the other way, in
 1. against **Python** (`showcase/models/ref/<case>.json`): the step tests with the RL agent and the
    fixed PID, and a scripted scenario with setpoint changes, a kick, a load and a parameter change.
    Largest output difference: 1.4 × 10⁻⁶ (tolerance 10⁻⁵). The pendulum agent's step test on the
-   chip code gives Python's 16.2 % / 0.54 s / ISE 1.865.
+   chip code gives Python's 0.0 % / 0.32 s / ISE 1.812, and its setpoint weight b matches Python's at every decision
+   (largest difference 2 × 10⁻⁷).
 2. against the **browser engine**, sample by sample, in 12 random interactive sessions (all four
    processes; noise, impulses, taps, parameter changes, controller swaps, twin on/off, resets).
    Largest output difference: 1.2 × 10⁻⁷; the live metrics agree too.
@@ -86,7 +87,15 @@ results in RAM: the bridge prints them next to Python's numbers, and the page sh
 Restart (↻ or R) replays exactly that step test (one sample at rest with setpoint 0, then the step), on
 the chip and in the browser, so the live metrics after a restart equal the step-test table.
 
-**On the real board (STM32F407G-DISC1, 4 Dec 2026):** all four step tests equal Python's (CS1 15.1 %,
+**The pendulum agent improved_v7b (also sets the setpoint weight b).** The PID's proportional part is
+`Kp·(b·r − y)`: with b < 1 a setpoint change gives a smaller kick, so less overshoot. The agent's 4th output a4
+sets `b = (a4 + 1) / 2` (0 to 1); the fixed PID it races against is the best fixed **2-DOF** PID
+(Kp 8, τi 3.1, τd 0.06, fixed b = 0.95). Both are in `hw_models.c`; the samples and the status carry b
+(shared-RAM layout 2, so an older bridge refuses a new firmware and the other way round). On the simulated
+board (`--link host`): step test 0.0 % / ISE 1.812 (fixed 2-DOF PID 4.8 % / 1.733, = Python), and the
+"Heavy cart + long pole" preset (cart 1.8 kg, pole 0.7 m) gives 14.2 % vs 38.4 % overshoot, as in the browser.
+
+**On the real board (STM32F407G-DISC1, 4 Dec 2026, previous pendulum agent improved_v6r):** all four step tests equal Python's (CS1 15.1 %,
 CS2 83.2 %, CS3 25.1 %, pendulum 16.2 %); one network decision 555-584 µs (93-98 k cycles at 168 MHz);
 CPU busy about 22-26 %; slowest sample about 1.1 ms; no lost samples over pyOCD.
 The same firmware (.elf) was also run on a simulated STM32F4 Discovery (Renode): it starts, its
@@ -135,7 +144,7 @@ Without a board: `--link host` (the same C code on the PC, needs gcc) or `--link
 | `../../showcase/index.html?board` | The live page: the showcase page with the board as its data source (`showcase/live/` redirects there) |
 
 Measured sizes: 109 KB flash (of 1 MB), 32 KB RAM (of 128 KB), with all four trained agents
-(pendulum: `improved_v6r_seed4`). After a model changes, re-run `export_models_c.py`, build and flash.
+(pendulum: `improved_v7b_seed2`). After a model changes, re-run `export_models_c.py`, build and flash.
 
 ## WebSocket protocol (ws://localhost:8765, JSON)
 

@@ -6,7 +6,7 @@ sizes into the block's header; Board.open() refuses a firmware whose sizes diffe
 import ctypes as C
 
 MAGIC = 0x57484C52          # "RLHW"
-LAYOUT = 1
+LAYOUT = 2
 RING_LEN = 256
 MAX_PROCS = 4
 MAX_PARAMS = 4
@@ -24,7 +24,7 @@ class Record(C.LittleEndianStructure):
     _fields_ = [("seq", C.c_uint32), ("k", C.c_uint32), ("proc", C.c_uint16), ("flags", C.c_uint16)] + \
                [(n, C.c_float) for n in ("r", "y", "y_seen", "u", "load", "Kp", "tau_i", "tau_d",
                                          "twin_y", "twin_u", "twin_Kp", "twin_tau_i", "twin_tau_d",
-                                         "x", "theta", "twin_x", "twin_theta", "t")]
+                                         "x", "theta", "twin_x", "twin_theta", "t", "b", "twin_b")]
 
 
 METRIC_FIELDS = ("kind", "start", "elapsed", "step", "overshoot", "peak_deviation", "rise_time", "settling",
@@ -38,7 +38,7 @@ class Metrics(C.LittleEndianStructure):
 class Status(C.LittleEndianStructure):
     _fields_ = [("k", C.c_uint32), ("flags", C.c_uint32), ("t", C.c_float), ("setpoint", C.c_float),
                 ("noise", C.c_float), ("load", C.c_float), ("params", C.c_float * MAX_PARAMS),
-                ("fixed", C.c_float * 3), ("last_y", C.c_float), ("last_u", C.c_float),
+                ("fixed", C.c_float * 4), ("last_y", C.c_float), ("last_u", C.c_float),
                 ("main", Metrics), ("twin", Metrics)]
 
 
@@ -90,12 +90,12 @@ def record_dict(r, proc_id):
     twin = None
     if r.flags & REC_TWIN:
         twin = {"y": r.twin_y, "u": r.twin_u, "Kp": r.twin_Kp, "Ki": r.twin_Kp / (r.twin_tau_i + 0.01),
-                "Kd": r.twin_Kp * r.twin_tau_d, "tau_i": r.twin_tau_i, "tau_d": r.twin_tau_d,
+                "Kd": r.twin_Kp * r.twin_tau_d, "tau_i": r.twin_tau_i, "tau_d": r.twin_tau_d, "b": r.twin_b,
                 "ranAway": bool(r.flags & REC_TWIN_RAN_AWAY)}
         if proc_id == "pendulum":
             twin["state"] = {"x": r.twin_x, "theta": r.twin_theta, "thetaDeg": r.twin_theta * 57.29577951308232}
     s = {"proc": proc_id, "k": r.k, "t": r.t, "r": r.r, "y": r.y, "ySeen": r.y_seen, "u": r.u, "load": r.load,
-         "Kp": r.Kp, "Ki": r.Kp / (r.tau_i + 0.01), "Kd": r.Kp * r.tau_d, "tau_i": r.tau_i, "tau_d": r.tau_d,
+         "Kp": r.Kp, "Ki": r.Kp / (r.tau_i + 0.01), "Kd": r.Kp * r.tau_d, "tau_i": r.tau_i, "tau_d": r.tau_d, "b": r.b,
          "decided": bool(r.flags & REC_DECIDED), "controller": "fixed" if r.flags & REC_FIXED else "rl",
          "ranAway": bool(r.flags & REC_RAN_AWAY), "twin": twin}
     if proc_id == "pendulum":

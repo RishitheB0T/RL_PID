@@ -29,7 +29,8 @@ while (i < tok.length) {
       const s = sim.step();
       const t = s.twin;
       out.push(['s', s.k, s.r, s.y, s.ySeen, s.u, s.load, s.Kp, s.tau_i, s.tau_d, s.decided ? 1 : 0,
-        t ? t.y : NaN, t ? t.u : NaN, t ? t.Kp : NaN, s.state ? s.state.x : 0, s.state ? s.state.theta : 0].join(' '));
+        t ? t.y : NaN, t ? t.u : NaN, t ? t.Kp : NaN, s.state ? s.state.x : 0, s.state ? s.state.theta : 0,
+        s.b ?? 1, t ? (t.b ?? 1) : NaN].join(' '));
     }
   } else if (cmd === 'setpoint') sim.setSetpoint(+tok[i++]);
   else if (cmd === 'setpointnow') sim.setSetpoint(+tok[i++], { immediate: true });

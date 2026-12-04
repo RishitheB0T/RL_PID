@@ -51,7 +51,7 @@ hw_gains_t hw_action_to_gains(const hw_agent_t *a, const double act[4])
         g.tau_i = a->anchor[1] * pow(a->ti_factor, act[1]);
         g.tau_d = a->anchor[2] + act[2] * a->td_span;
         if (g.tau_d < 0.0) g.tau_d = 0.0;
-        g.b = 1.0;
+        g.b = a->layers[a->n_layers - 1].n_out > 3 ? a->b_low + (act[3] + 1.0) / 2.0 * (a->b_high - a->b_low) : 1.0;
     } else {
         g.Kp = a->low[0] + (act[0] + 1.0) / 2.0 * (a->high[0] - a->low[0]);
         g.tau_i = a->low[1] + (act[1] + 1.0) / 2.0 * (a->high[1] - a->low[1]);
@@ -290,7 +290,7 @@ static hw_gains_t decide(const hw_sim_t *s, int ctrl, const double obs[3])
         g.Kp = s->fixed[0];
         g.tau_i = s->fixed[1];
         g.tau_d = s->fixed[2];
-        g.b = 1.0;
+        g.b = s->fixed[3];
     }
     g.Ki = g.Kp / (g.tau_i + 0.01);
     g.Kd = g.Kp * g.tau_d;
@@ -351,7 +351,7 @@ void hw_sim_init(hw_sim_t *s, const hw_proc_t *info, int ctrl, int compare, uint
     memset(s, 0, sizeof *s);
     s->info = info;
     for (i = 0; i < info->n_params; i++) s->params[i] = info->params[i].def;
-    for (i = 0; i < 3; i++) s->fixed[i] = info->fixed[i];
+    for (i = 0; i < 4; i++) s->fixed[i] = info->fixed[i];
     s->rng_seed = seed;
     s->main.ctrl = ctrl;
     s->has_twin = compare;
@@ -408,6 +408,7 @@ int hw_sim_step(hw_sim_t *s, hw_sample_t *o)
         o->Kp = m->g.Kp;
         o->tau_i = m->g.tau_i;
         o->tau_d = m->g.tau_d;
+        o->b = m->g.b;
         o->decided = m->last_decided;
         o->ctrl = m->ctrl;
         o->ran_away = m->ran_away;
@@ -419,6 +420,7 @@ int hw_sim_step(hw_sim_t *s, hw_sample_t *o)
             o->twin_Kp = t->g.Kp;
             o->twin_tau_i = t->g.tau_i;
             o->twin_tau_d = t->g.tau_d;
+            o->twin_b = t->g.b;
             o->twin_ran_away = t->ran_away;
             memcpy(o->twin_state, t->last_state, sizeof o->twin_state);
         }

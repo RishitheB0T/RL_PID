@@ -75,12 +75,17 @@ def agent_c(cid, m):
                f"    {len(layers)}, {{{', '.join(layers)}}},\n"
                f"    {f(lo)}, {f(hi)},\n"
                f"    {1 if anchor else 0},\n")
+    # 4th output (improved_v7b, AGENT_WEIGHT_B = 1): setpoint weight b, linear from low (a = -1) to high (a = +1).
+    # Without a "b" entry the 4th output means b = (a + 1) / 2 (linear map), or b = 1 (anchor map), as agent.js.
+    bm = g.get("b") or ({"low": 0.0, "high": 1.0} if not anchor else {"low": 1.0, "high": 1.0})
+    weight_b = len(m["layers"][-1]["W"]) > 3
+    b_txt = f"    {f(bm['low'])}, {f(bm['high'])}   /* setpoint weight b (AGENT_WEIGHT_B = {1 if weight_b else 0}) */\n}};\n\n"
     if anchor:
         out.append(f"    {{{', '.join(f(v) for v in g['anchor'])}}}, {f(g['td_span'])}, {f(g['kp_factor'])}, "
-                   f"{f(g['ti_factor'])},\n    {{0}}, {{0}}\n}};\n\n")
+                   f"{f(g['ti_factor'])},\n    {{0}}, {{0}},\n" + b_txt)
     else:
         pad = lambda a: ", ".join(f(v) for v in (list(a) + [0, 0, 0, 0])[:4])
-        out.append(f"    {{0}}, 0, 0, 0,\n    {{{pad(g['low'])}}}, {{{pad(g['high'])}}}\n}};\n\n")
+        out.append(f"    {{0}}, 0, 0, 0,\n    {{{pad(g['low'])}}}, {{{pad(g['high'])}}},\n" + b_txt)
     return "".join(out)
 
 
@@ -115,10 +120,13 @@ def main():
             f'     {f(p["testStep"])}, {f(p.get("defaultSpeed", 1))}, {f(p.get("impulseSeconds", 0))},\n'
             f'     {len(params)}, {{{prm}}},\n'
             f'     {f(dist.get("kick", 0))}, {f(dist.get("tap", 0))}, {f(dist.get("impulse", 0))}, {f(dist.get("load", 0))},\n'
-            f'     {{{f(fixed["Kp"])}, {f(fixed["tau_i"])}, {f(fixed["tau_d"])}}},\n'
+            f'     {{{f(fixed["Kp"])}, {f(fixed["tau_i"])}, {f(fixed["tau_d"])}, {f(fixed.get("b", 1.0))}}},\n'
             f'     {{{", ".join(f(exp[k]) for k in ("overshoot", "settling", "ise", "iae")) if exp else "0"}}}, {1 if exp else 0},\n'
             f'     {"&" + cid + "_agent" if model else "NULL"}}}')
-        print(f"  {pid:9s} {('agent ' + model['agent']) if model else 'no model yet: fixed PID only'}")
+        wb = bool(model) and len(model["layers"][-1]["W"]) > 3
+        print(f"  {pid:9s} {('agent ' + model['agent']) if model else 'no model yet: fixed PID only'}"
+              f"{'  (agent sets b)' if wb else ''}  fixed PID Kp {fixed['Kp']:g}, tau_i {fixed['tau_i']:g}, "
+              f"tau_d {fixed['tau_d']:g}, b {fixed.get('b', 1.0):g}")
     parts.append("const hw_proc_t HW_PROCS[] = {\n" + ",\n".join(table) + "\n};\n")
     parts.append(f"const int HW_N_PROCS = {len(table)};\n")
     with open(OUT, "w", encoding="utf-8", newline="\n") as fh:

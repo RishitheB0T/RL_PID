@@ -32,10 +32,11 @@ int main(void)
             scanf("%d", &n);
             for (i = 0; i < n; i++) {
                 if (!hw_sim_step(&s, &o)) break;
-                printf("s %u %.17g %.17g %.17g %.17g %.17g %.17g %.17g %.17g %d %.17g %.17g %.17g %.17g %.17g\n",
+                printf("s %u %.17g %.17g %.17g %.17g %.17g %.17g %.17g %.17g %d %.17g %.17g %.17g %.17g %.17g %.17g %.17g\n",
                        o.k, o.r, o.y, o.y_seen, o.u, o.load, o.Kp, o.tau_i, o.tau_d, o.decided,
                        o.has_twin ? o.twin_y : 0.0 / 0.0, o.has_twin ? o.twin_u : 0.0 / 0.0,
-                       o.has_twin ? o.twin_Kp : 0.0 / 0.0, o.state[0], o.state[2]);
+                       o.has_twin ? o.twin_Kp : 0.0 / 0.0, o.state[0], o.state[2],
+                       o.b, o.has_twin ? o.twin_b : 0.0 / 0.0);
             }
         }
         else if (!strcmp(cmd, "setpoint")) { scanf("%lf", &v); hw_sim_set_setpoint(&s, v); }

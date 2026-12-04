@@ -146,7 +146,7 @@ export class Sim {
     if (this.twin) {
       if (!this.twin.ranAway) this.twin.sample(k, r, noise, load);
       const tl = this.twin.last;
-      twin = tl && { y: tl.y, u: tl.u, Kp: this.twin.g.Kp, Ki: this.twin.g.Ki, Kd: this.twin.g.Kd,
+      twin = tl && { y: tl.y, u: tl.u, Kp: this.twin.g.Kp, Ki: this.twin.g.Ki, Kd: this.twin.g.Kd, b: this.twin.g.b,
         ranAway: this.twin.ranAway, state: tl.state };
     }
     const g = this.main.g;

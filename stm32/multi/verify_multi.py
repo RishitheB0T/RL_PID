@@ -65,12 +65,14 @@ def python_checks():
         print(f" {pid} ({ref['agent']})")
         for ctrl, key in ((0, "step_rl"), (1, "step_fixed")):
             rows = c_run(f"sim {pid} {ctrl} 0 1 step 1 setpoint {ref[key]['r'][-1]} step 200 metrics")
-            s = [r for r in rows if len(r) == 15]
+            s = [r for r in rows if len(r) == 17]
             m = rows[-1]
             check(f"step test {'rl' if ctrl == 0 else 'fixed'}: output y", [r[2] for r in s], ref[key]["y"], 1e-5)
             check(f"step test {'rl' if ctrl == 0 else 'fixed'}: control u", [r[4] for r in s][:-1], ref[key]["u"][:-1], 1e-4)
             check(f"step test {'rl' if ctrl == 0 else 'fixed'}: metrics", [m[4], m[7], m[10], m[9]],
                   ref[key]["metrics"][:4], 1e-3)
+            if ctrl == 0 and len(ref[key]["gains"][0]) > 3:   # an agent that also sets the setpoint weight b
+                check("step test rl: setpoint weight b", [r[15] for r in s if r[9]], [g[3] for g in ref[key]["gains"]], 1e-5)
         sc = ref["scenario"]
         script = [f"sim {pid} 0 1 1"]
         for k in range(sc["n"]):
@@ -128,15 +130,18 @@ def engine_checks():
         for i in range(3):
             script = session(pid, rnd)
             c, j = c_run(script), js_run(script)
-            cs = [r for r in c if len(r) == 15]          # "s" lines: one per sample
-            js = [r for r in j if len(r) == 15]
+            cs = [r for r in c if len(r) == 17]          # "s" lines: one per sample
+            js = [r for r in j if len(r) == 17]
             cm = [r for r in c if len(r) == 14]          # "m" lines: live metrics
             jm = [r for r in j if len(r) == 14]
             tag = f"{pid} session {i + 1}:"
             check(f"{tag} output y", [r[2] for r in cs], [r[2] for r in js], 1e-5)
             check(f"{tag} control u", [r[4] for r in cs], [r[4] for r in js], 1e-4)
             check(f"{tag} twin output", [r[10] for r in cs], [r[10] for r in js], 1e-5)
-            check(f"{tag} live metrics", [v for r in cm for v in r], [v for r in jm for v in r], 1e-4)
+            check(f"{tag} setpoint weight b", [v for r in cs for v in r[15:17]], [v for r in js for v in r[15:17]], 1e-6)
+            # relative to the size of each metric: the effort (sum of |du|) grows to ~60 on the pendulum
+            check(f"{tag} live metrics (relative)", [v / max(1.0, abs(w)) for r, q in zip(cm, jm) for v, w in zip(r, q)],
+                  [w / max(1.0, abs(w)) for q in jm for w in q], 1e-4)
 
 
 if __name__ == "__main__":

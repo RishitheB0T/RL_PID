@@ -22,7 +22,7 @@
 #include "hw_core.h"
 
 #define HW_MAGIC      0x57484C52u   /* "RLHW" */
-#define HW_LAYOUT     1u
+#define HW_LAYOUT     2u      /* 2: setpoint weight b in the samples and the fixed PID */
 #define HW_RING_LEN   256
 #define HW_MAX_PROCS  4
 
@@ -54,7 +54,7 @@ enum { HW_OK = 0, HW_ERR_UNKNOWN = -1, HW_ERR_PROC = -2, HW_ERR_ARG = -3 };
 #define HW_REC_TWIN_RAN_AWAY 0x08u
 #define HW_REC_FIXED        0x10u   /* the main run uses the fixed PID (else the RL agent) */
 
-typedef struct {                    /* one sample (the engine's Sample) - 23 words */
+typedef struct {                    /* one sample (the engine's Sample) - 25 words */
     uint32_t seq;                   /* = its position in the stream (0, 1, 2, ...) */
     uint32_t k;                     /* sample index of its process */
     uint16_t proc, flags;
@@ -63,6 +63,7 @@ typedef struct {                    /* one sample (the engine's Sample) - 23 wor
     float x, theta;                 /* pendulum: cart position (m), tilt (rad) at the sample */
     float twin_x, twin_theta;
     float t;                        /* k * dt */
+    float b, twin_b;                /* setpoint weight b of the PID: P = Kp (b r - y) */
 } hw_record_t;
 
 typedef struct {                    /* metrics.js snapshot, NaN = null - 14 words */
@@ -78,7 +79,7 @@ typedef struct {                    /* live state of one process */
     uint32_t k, flags;
     float t, setpoint, noise, load;
     float params[HW_MAX_PARAMS];
-    float fixed[3];                 /* fixed PID in use */
+    float fixed[4];                 /* fixed PID in use: Kp, tau_i, tau_d, b */
     float last_y, last_u;
     hw_metrics_f_t main, twin;
 } hw_status_t;
