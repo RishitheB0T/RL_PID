@@ -42,7 +42,7 @@ export async function loadModel(id, url) {
   return checkModel(await res.json(), id);
 }
 
-const COLUMNS = ['k', 't', 'r', 'y', 'ySeen', 'u', 'load', 'Kp', 'Ki', 'Kd', 'tau_i', 'tau_d',
+const COLUMNS = ['k', 't', 'r', 'y', 'ySeen', 'u', 'load', 'Kp', 'Ki', 'Kd', 'tau_i', 'tau_d', 'b',
   'twinY', 'twinU', 'twinKp', 'twinKi', 'twinKd', 'x', 'theta'];
 
 // ----- one controlled plant: the main run, or the comparison twin -----
@@ -151,7 +151,7 @@ export class Sim {
     }
     const g = this.main.g;
     const s = { k, t, r, y: m.y, ySeen: m.ySeen, u: m.u, load, Kp: g.Kp, Ki: g.Ki, Kd: g.Kd,
-      tau_i: g.tau_i, tau_d: g.tau_d, decided: m.decided, controller: this.main.controllerName,
+      tau_i: g.tau_i, tau_d: g.tau_d, b: g.b, decided: m.decided, controller: this.main.controllerName,
       ranAway: this.main.ranAway, twin, state: m.state };
     this.record(s);
     this.k = k + 1;
@@ -335,7 +335,7 @@ export class Sim {
     const tw = s.twin;
     const st = s.state;
     const vals = { k: s.k, t: s.t, r: s.r, y: s.y, ySeen: s.ySeen, u: s.u, load: s.load, Kp: s.Kp,
-      Ki: s.Ki, Kd: s.Kd, tau_i: s.tau_i, tau_d: s.tau_d, twinY: tw ? tw.y : NaN, twinU: tw ? tw.u : NaN,
+      Ki: s.Ki, Kd: s.Kd, tau_i: s.tau_i, tau_d: s.tau_d, b: s.b, twinY: tw ? tw.y : NaN, twinU: tw ? tw.u : NaN,
       twinKp: tw ? tw.Kp : NaN, twinKi: tw ? tw.Ki : NaN, twinKd: tw ? tw.Kd : NaN,
       x: st ? st.x : NaN, theta: st ? st.thetaDeg : NaN };
     for (const key of COLUMNS) c[key][i] = vals[key];
