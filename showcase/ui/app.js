@@ -2,6 +2,15 @@
 import { loadSims } from './engine-adapter.js';
 import { StripChart, sparkline } from './chart.js';
 import { Stage } from './visuals.js';
+import { PHYSICS, describe, liveState } from '../engine/index.js';
+
+// axis titles and units of each process (what the plots show)
+const UNITS = {
+  cs1: { yTitle: 'y (normalised)', yHead: 'Output y vs setpoint r <span class="muted">(normalised units)</span>', uTitle: 'u', uHead: 'Control input u <span class="muted">(normalised, limit ±100)</span>', g: ['Kp', 'Ki (1/s)', 'Kd (s)'] },
+  cs2: { yTitle: 'y (normalised)', yHead: 'Output y vs setpoint r <span class="muted">(normalised units)</span>', uTitle: 'u', uHead: 'Control input u <span class="muted">(normalised, limit ±100, reaches the process 0.4 s later)</span>', g: ['Kp', 'Ki (1/s)', 'Kd (s)'] },
+  cs3: { yTitle: 'y (normalised)', yHead: 'Output y vs setpoint r <span class="muted">(normalised units, time in minutes)</span>', uTitle: 'u', uHead: 'Control input u <span class="muted">(normalised, limit ±100)</span>', g: ['Kp', 'Ki (1/min)', 'Kd (min)'] },
+  pendulum: { yTitle: 'tilt φ (°)', yHead: 'Pole tilt φ vs lean setpoint <span class="muted">(degrees, + = leaning right)</span>', uTitle: 'u (N)', uHead: 'PID output u <span class="muted">(newtons; cart force F = −u, limit ±10 N)</span>', g: ['Kp (N/°)', 'Ki (N/(°·s))', 'Kd (N·s/°)'] },
+};
 
 const $ = (id) => document.getElementById(id);
 
@@ -86,6 +95,19 @@ function switchTo(id) {
   $('procTf').textContent = info.tf;
   $('procBlurb').innerHTML = STORY[id]?.blurb || '';
   stage.setProcess(info);
+  // labels: plot titles, axis titles with units, and the physics panel
+  const U = UNITS[id], ph = PHYSICS[id];
+  if (U) {
+    $('yTitle').innerHTML = U.yHead; $('uTitle').innerHTML = U.uHead;
+    chartY.opts.lanes[0].yTitle = U.yTitle; chartU.opts.lanes[0].yTitle = U.uTitle;
+    chartG.opts.lanes.forEach((l, i) => { l.label = U.g[i]; });
+  }
+  if (ph) {
+    $('physIO').innerHTML = `<span><b>Controlled:</b> ${ph.controlled.sym} = ${ph.controlled.name}${ph.controlled.unit ? ` (${ph.controlled.unit})` : ''}, ${ph.controlled.note}</span>
+      <span><b>Manipulated:</b> ${ph.input.sym} = ${ph.input.name}${ph.input.unit ? ` (${ph.input.unit})` : ''}, ${ph.input.note}</span>
+      <span><b>Sample time:</b> ${info.dt} ${info.timeUnit}; the agent re-chooses the gains every ${+(info.actionRepeat * info.dt).toFixed(2)} ${info.timeUnit}</span>`;
+  }
+  S.physKey = '';
   const win = WINDOW[id] || 20;
   for (const c of [chartY, chartU, chartG]) c.setWindow(win, info.timeUnit);
   // setpoint slider + quick chips
@@ -287,8 +309,26 @@ function renderText(sim) {
     <span class="h"><b>t</b>${s.t.toFixed(sim.info.dt >= 1 ? 0 : 1)} ${sim.info.timeUnit}</span>`;
   $('yVal').innerHTML = `<span class="rl">${s.y.toFixed(3)}</span>${tw ? ` · <span class="fx">${tw.ranAway ? '—' : tw.y.toFixed(3)}</span>` : ''} · r ${fmtNum(s.r)}`;
   $('uVal').innerHTML = `<span class="rl" style="color:var(--u)">${s.u.toFixed(2)}</span>${tw ? ` · <span class="fx">${tw.u.toFixed(2)}</span>` : ''}`;
+  $('gVal').innerHTML = `Kp <span class="rl">${fmtG(s.Kp)}</span> · Ki <span class="rl">${fmtG(s.Ki)}</span> · Kd <span class="rl">${fmtG(s.Kd)}</span>`;
+  renderPhysics(sim);
   renderMetrics(sim);
   if (document.activeElement !== $('spSlider')) { $('spSlider').value = sim.setpoint ?? s.r; updateSetpointUI(); }
+}
+
+function renderPhysics(sim) {
+  const id = S.active, ph = PHYSICS[id]; if (!ph) return;
+  const key = JSON.stringify(sim.params);
+  if (key !== S.physKey) {          // equations and constants with the current parameter values
+    S.physKey = key;
+    const d = describe(id, sim.params);
+    $('physEq').textContent = [ph.continuous, ...d.lines].join('\n');
+    $('physFacts').innerHTML = d.facts.map(([k, v, u]) => `<tr><td>${k}</td><td>${v}</td><td>${u}</td></tr>`).join('');
+  }
+  const win = WINDOW[id] || 20, cols = sim.series(Math.ceil(win / sim.info.dt));
+  $('physState').innerHTML = liveState(id, sim, cols).map(([k, v, u]) => {
+    const warn = k.startsWith('Force needed') && Math.abs(parseFloat(v)) > 0.8 * sim.info.uLimit;
+    return `<tr${warn ? ' class="warn"' : ''}><td>${k}</td><td>${v}</td><td>${u}</td></tr>`;
+  }).join('');
 }
 
 function renderMetrics(sim) {

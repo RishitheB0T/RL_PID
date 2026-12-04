@@ -239,6 +239,7 @@ Have these limitations ready, and say them before you are asked (details in `HOW
 | `ModuleNotFoundError: pyocd` or `websockets` | The venv is not active. Run the activate line from step 0.3, or `pip install websockets pyocd`. |
 | "Address already in use" on port 8000 | Another server is running (often `run_showcase.bat`). Close that window, or start the bridge with `--http-port 8001` and use http://localhost:8001/. |
 | Live page says "board disconnected" | Look at the bridge window. Restart the bridge and reload the page (F5). |
+| Pendulum "Ran away" with a lean setpoint and cart friction | Physics, not a bug: holding a lean makes the cart accelerate for ever, and friction then needs more than the 10 N limit (the page shows the force needed). Set the lean to 0° or the friction to 0, then **Restart run**. |
 | Red LED on, the plot stopped | The process ran away (possible after big disturbances or extreme parameters). Click **Default parameters**, then **Restart run**. |
 | Board misbehaves, nothing else helps | Press the black RESET button on the board, wait 2 seconds for the start-up step tests (orange LED), then restart the bridge. |
 | No board at all, or it will not connect | Carry on with the browser showcase; it is the same agents and the same maths. If you want the live page anyway: `python stm32\multi\bridge\bridge.py --link host` runs the chip's C code on the laptop (needs gcc). |

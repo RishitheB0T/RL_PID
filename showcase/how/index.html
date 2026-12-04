@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How it works: physics, PID and the RL agent</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --ink:#1b1f24; --mute:#5b6472; --line:#e3e6ea; --acc:#2563eb; --twin:#d97706; --code:#f1f3f6; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#0f1115; --card:#171a21; --ink:#e7e9ee; --mute:#98a2b3; --line:#2a2f3a; --acc:#60a5fa; --twin:#f59e0b; --code:#1d212a; } }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.6 system-ui, sans-serif; background:var(--bg); color:var(--ink); }
+  .wrap { display:grid; grid-template-columns: 220px 1fr; gap:24px; max-width:1180px; margin:auto; padding:20px 16px 60px; }
+  @media (max-width: 860px) { .wrap { grid-template-columns: 1fr; } nav.toc { position:static !important; } }
+  nav.toc { position:sticky; top:16px; align-self:start; font-size:13px; }
+  nav.toc a { display:block; color:var(--mute); text-decoration:none; padding:3px 0; border-left:2px solid var(--line); padding-left:10px; }
+  nav.toc a:hover { color:var(--ink); border-color:var(--acc); }
+  nav.toc b { display:block; margin:10px 0 4px; font-size:11px; text-transform:uppercase; letter-spacing:.05em; color:var(--mute); }
+  article { min-width:0; }
+  section { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:18px 22px; margin-bottom:16px; }
+  h1 { font-size:22px; margin:0 0 4px; } .lead { color:var(--mute); margin:0 0 16px; }
+  h2 { font-size:18px; margin:0 0 10px; } h3 { font-size:15px; margin:18px 0 6px; }
+  .eq { font:14px/1.7 ui-monospace, "Cascadia Mono", Consolas, monospace; background:var(--code); border-radius:6px; padding:10px 14px; margin:8px 0; overflow-x:auto; white-space:pre; }
+  table { border-collapse:collapse; margin:8px 0; font-variant-numeric:tabular-nums; }
+  td, th { padding:4px 12px 4px 0; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; }
+  th { color:var(--mute); font-weight:600; font-size:13px; }
+  .note { border-left:3px solid var(--twin); padding:6px 12px; margin:10px 0; background:var(--code); border-radius:0 6px 6px 0; }
+  .mute { color:var(--mute); }
+  code { font-family: ui-monospace, Consolas, monospace; font-size:13px; }
+  svg text { font: 13px system-ui, sans-serif; fill: currentColor; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav class="toc">
+  <b>The loop</b>
+  <a href="#loop">1. Setpoint, PID, process, agent</a>
+  <a href="#pid">2. The PID law</a>
+  <a href="#agent">3. The RL agent</a>
+  <b>The processes</b>
+  <a href="#zoh">4. From G(s) to one line of code</a>
+  <a href="#cs1">5. CS1: unstable first order</a>
+  <a href="#cs2">6. CS2: with dead time</a>
+  <a href="#cs3">7. CS3: the authors' process</a>
+  <a href="#pend">8. CS4: inverted pendulum</a>
+  <b>Results and hardware</b>
+  <a href="#scores">9. What the scores mean</a>
+  <a href="#board">10. On the STM32</a>
+  <a href="#limits">11. Honest limitations</a>
+</nav>
+<article>
+
+<h1>How it works</h1>
+<p class="lead">The physics of every process, how each one is turned into code, the PID law, and the RL agent that re-tunes it. Every equation here is the one the browser and the STM32 actually run (<code>showcase/engine</code>, <code>stm32/multi/hw_core.c</code>), and both are checked against the Python code sample by sample.</p>
+
+<section id="loop">
+<h2>1. The control loop</h2>
+<svg viewBox="0 0 760 210" width="100%" style="max-width:760px;color:var(--ink)" aria-label="Control loop">
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+  <g fill="none" stroke="currentColor" stroke-width="1.4">
+    <rect x="150" y="100" width="120" height="44" rx="8"/><rect x="340" y="100" width="120" height="44" rx="8"/><rect x="530" y="100" width="130" height="44" rx="8"/>
+    <rect x="300" y="10" width="200" height="44" rx="8" stroke="var(--acc)"/>
+    <path d="M60 122H150" marker-end="url(#a)"/><path d="M270 122H340" marker-end="url(#a)"/><path d="M460 122H530" marker-end="url(#a)"/>
+    <path d="M660 122H730V185H210V144" marker-end="url(#a)"/>
+    <path d="M400 54V100" stroke="var(--acc)" marker-end="url(#a)"/><path d="M700 122V32H500" stroke="var(--acc)" marker-end="url(#a)"/>
+  </g>
+  <text x="20" y="116">r</text><text x="185" y="127">e = r − y</text><text x="372" y="127">PID</text><text x="565" y="127">process</text>
+  <text x="335" y="37">RL agent</text><text x="410" y="82" class="mute">Kp, Ki, Kd every 2 samples</text>
+  <text x="485" y="117">u</text><text x="560" y="200">y (measured, + sensor noise)</text><text x="510" y="26">sees r, y, y one sample ago</text>
+</svg>
+<p>Every sample the PID turns the error into a control input <b>u</b>, and the process moves one sample. Every <b>2 samples</b> the agent looks at the setpoint and the last two measured outputs and chooses new PID gains. The agent never drives the process directly: it only turns the three PID knobs.</p>
+<table><tr><th>Process</th><th>What is controlled (y)</th><th>By what (u)</th><th>Sample time</th><th>Agent decides every</th></tr>
+<tr><td>CS1</td><td>normalised output y</td><td>actuator command, ±100</td><td>0.1 s</td><td>0.2 s</td></tr>
+<tr><td>CS2</td><td>normalised output y</td><td>actuator command, ±100, arrives 0.4 s late</td><td>0.1 s</td><td>0.2 s</td></tr>
+<tr><td>CS3</td><td>normalised output y</td><td>actuator command, ±100</td><td>1 min</td><td>2 min</td></tr>
+<tr><td>Pendulum</td><td>pole tilt φ in degrees</td><td>cart force F = −u, ±10 N</td><td>0.02 s</td><td>0.04 s</td></tr></table>
+</section>
+
+<section id="pid">
+<h2>2. The PID law (identical in Python, the browser and the chip)</h2>
+<div class="eq">e[k]   = r[k] − y[k]
+I[k]   = clip( I[k−1] + Ki·e[k]·dt , −u_max , +u_max )          integral with anti-windup
+u[k]   = clip( Kp·(b·r[k] − y[k]) + I[k] − Kd·(y[k] − y[k−1])/dt , −u_max , +u_max )
+
+Ki = Kp / (τi + 0.01)        Kd = Kp · τd        b = 1 (setpoint weight)</div>
+<ul>
+<li><b>P</b> reacts to the error now. <b>I</b> removes the steady error that is left. <b>D</b> damps fast motion.</li>
+<li>The derivative is taken on the <b>measurement</b>, not on the error, so a setpoint jump gives no "derivative kick".</li>
+<li>The integral and the output are clipped at the actuator limit (anti-windup), so the integral cannot grow without bound while the actuator is saturated.</li>
+<li>The agent chooses Kp, τi and τd; Ki and Kd follow from the two formulas above.</li>
+</ul>
+</section>
+
+<section id="agent">
+<h2>3. The RL agent</h2>
+<h3>What it sees</h3>
+<div class="eq">observation = ( r[k] , y_seen[k] , y_seen[k−1] )
+normalised:  z_i = clip( (o_i − mean_i) / sqrt(var_i + 1e−8) , −10 , 10 )   (running statistics from training)</div>
+<h3>The network</h3>
+<div class="eq">3 inputs → 64 tanh → 64 tanh → 3 outputs a = (a_p, a_i, a_d), each clipped to [−1, +1]</div>
+<p>About 4,600 numbers per agent. It was trained with PPO (Stable-Baselines3). On the chip it runs in float, as in PyTorch, and takes 0.56 to 0.58 ms per decision at 168 MHz.</p>
+<h3>From the network's outputs to PID gains (the "anchor" mapping)</h3>
+<div class="eq">Kp = Kp0 · 2^a_p          (Kp0/2 … 2·Kp0)
+τi = τi0 · 3^a_i          (τi0/3 … 3·τi0)
+τd = max(0, τd0 + a_d · span)</div>
+<p>The anchor (Kp0, τi0, τd0) is the best fixed PID of each process, found by grid search. So an output of 0 gives exactly the best fixed PID, and the comparison with the orange "fixed PID" twin measures only what live re-tuning adds.</p>
+<table><tr><th>Process</th><th>Kp0</th><th>τi0</th><th>τd0</th><th>span</th></tr>
+<tr><td>CS1</td><td>10.5</td><td>1.15</td><td>0</td><td>0.05</td></tr>
+<tr><td>CS2</td><td>2.375</td><td>2.4</td><td>0.275</td><td>0.25</td></tr>
+<tr><td>CS3</td><td>42.5</td><td>3.75</td><td>0.15</td><td>0.15</td></tr>
+<tr><td>Pendulum</td><td>8.0</td><td>0.1</td><td>0.08</td><td>0.08</td></tr></table>
+<h3>What it was trained to want (reward per sample)</h3>
+<div class="eq">reward = −min( 10·e² + 100·ov² , 5000 ) + 2 − |e|  (only when |e| ≤ 0.01)  + 1 (inside the 2 % band)</div>
+<p><b>ov</b> is how far the output is past the setpoint in the direction of the last change, so overshoot is punished ten times more than ordinary error. Training episodes use random setpoints; the pendulum agent (<code>improved_v6r</code>) was also trained on pendulums with random masses and lengths.</p>
+<h3>Why a setpoint change waits up to one sample</h3>
+<p>In training, a setpoint change always landed one sample after a decision. The agent turned out to be sensitive to this: landing on the other sample gives CS1 28.7 % overshoot instead of 15.1 %, and CS3 152 % instead of 25 %. So the browser and the chip apply a new setpoint at the trained phase, at most one sample later. "Restart" replays the step test exactly (one sample at rest, then the step).</p>
+</section>
+
+<section id="zoh">
+<h2>4. From a transfer function to one line of code (CS1 to CS3)</h2>
+<p>CS1 to CS3 are first-order processes. In the time domain:</p>
+<div class="eq">dy/dt = a·y(t) + K·u(t − τ)        ⇔        G(s) = Y(s)/U(s) = K·e^(−τs) / (s − a)</div>
+<p>The pole is at s = +a. Because a &gt; 0, the process is <b>unstable</b>: with u = 0 the solution is y(t) = y(0)·e^(a·t), which doubles every ln2/a.</p>
+<h3>Exact discretisation (zero-order hold)</h3>
+<p>The PID output is held constant between samples (u(t) = u[k] for kT ≤ t &lt; (k+1)T). Solving the differential equation exactly over one sample with the integrating factor e^(−a·t):</p>
+<div class="eq">y((k+1)T) = e^(aT)·y(kT) + ∫₀ᵀ e^(a(T−s))·K·u[k] ds
+          = e^(aT)·y(kT) + K·u[k]·(e^(aT) − 1)/a
+
+⇒   y[k+1] = A·y[k] + B·u[k−d]      A = e^(aT),  B = K·(e^(aT) − 1)/a,  d = τ/T</div>
+<p>This is not an approximation (unlike Euler): it is the exact sampled response, the same formula as <code>cases/cs*.py</code>. A dead time of τ = d·T just means the command used now is the one sent d samples ago, so it is a queue of d numbers. A load disturbance is added at the process input: <code>B·(u[k−d] + load)</code>. A "kick" adds directly to y.</p>
+</section>
+
+<section id="cs1">
+<h2>5. CS1: unstable first order, G(s) = 1/(s − 1)</h2>
+<table><tr><th>Quantity</th><th>Value</th></tr>
+<tr><td>Pole a, gain K</td><td>+1 1/s, 1</td></tr><tr><td>Sample time T</td><td>0.1 s</td></tr>
+<tr><td>Doubling time ln2/a</td><td>0.69 s</td></tr>
+<tr><td>A = e^(0.1)</td><td>1.10517</td></tr><tr><td>B = (e^(0.1) − 1)</td><td>0.10517</td></tr></table>
+<div class="eq">y[k+1] = 1.10517·y[k] + 0.10517·u[k]</div>
+<p><b>Why a controller can hold it:</b> with u = −Kp·y, the closed loop is dy/dt = (a − K·Kp)·y, stable when K·Kp &gt; a, so any Kp &gt; 1 stabilises it. The question is only how fast and with how little overshoot. The picture of a levitated ball is an analogy (a real magnetic levitation is second order); the numbers are exactly this equation.</p>
+<p class="mute">Step test (setpoint 0 → 1): RL agent 15.1 % overshoot, 0.9 s settling; best fixed PID 19.9 %, 2.5 s; the authors' agent 57.8 %, 1.70 s.</p>
+</section>
+
+<section id="cs2">
+<h2>6. CS2: with dead time, G(s) = e^(−0.4s)/(s − 1)</h2>
+<div class="eq">y[k+1] = 1.10517·y[k] + 0.10517·u[k−4]        (τ = 0.4 s = 4 samples of 0.1 s)</div>
+<p>The controller learns about a command's effect only 0.4 s after sending it, while the unstable process keeps growing. This sets a hard upper limit on the gain.</p>
+<h3>The P-control window, derived</h3>
+<p>With u = −Kp·e, the loop L(s) = Kp·e^(−τs)/(s − 1). For stability (Nyquist, one unstable open-loop pole) we need Kp &gt; 1 for the low end, and the phase must not reach −180° before the gain drops below 1:</p>
+<div class="eq">phase of L(jω) = −τω − (π − atan ω)        = −π   ⇔   τω = atan ω   ⇒   ω₁₈₀ = 3.16 rad/s
+|L(jω₁₈₀)| = Kp / √(ω₁₈₀² + 1) = 1             ⇒   Kp_max = √(3.16² + 1) = 3.3</div>
+<p>So a proportional controller only works for <b>1 &lt; Kp &lt; 3.3</b>: too little gain and it runs away, too much and it oscillates with growing amplitude. That narrow window is why every controller overshoots a lot here.</p>
+<p class="mute">Step test: RL agent 83.2 % overshoot, 5.7 s settling; best fixed PID 122.6 %, 9.6 s.</p>
+</section>
+
+<section id="cs3">
+<h2>7. CS3: the authors' process, G(s) = (0.77248 s − 0.1727)/(3.1 s − 1), time in minutes</h2>
+<h3>Splitting it into a direct term and a first-order part</h3>
+<div class="eq">G(s) = D + c/(s − a)
+
+D = 0.77248 / 3.1                          = 0.2492      (direct feed-through)
+remaining numerator: −0.1727 + D·1          = 0.07649
+c/(s − a) = 0.07649 / (3.1·s − 1)            ⇒   a = 1/3.1 = 0.3226 1/min,   c = 0.07649/3.1 = 0.02467</div>
+<p>The authors' code simulates only the strictly proper part c/(s − a) and never adds D·u; we do the same so the comparison with their agent is like for like (<code>cases/cs3.py</code>).</p>
+<div class="eq">T = 1 min:   A = e^(0.3226) = 1.38069,   B = 0.02467·(A − 1)/0.3226 = 0.02912
+y[k+1] = 1.38069·y[k] + 0.02912·u[k]</div>
+<p>Each minute the uncontrolled output grows by 38 % (doubling time 2.15 min), and the input has a small effect (B is small), so large gains are needed: the best fixed PID has Kp = 42.5. The parameters "Pole (× nominal)" and "Gain (× nominal)" multiply a and c.</p>
+<p class="mute">Step test: RL agent 25.1 % overshoot, 7 min settling; best fixed PID 56.7 %, 9 min; the authors' agent 99.7 %, 58 min.</p>
+</section>
+
+<section id="pend">
+<h2>8. CS4: the inverted pendulum on a cart</h2>
+<p>A cart of mass M on a track carries a uniform pole of mass m and half-length l on a frictionless pivot. x is the cart position (m), φ the tilt from vertical (+ = leaning right). The controller pushes the cart with a horizontal force F; the track has viscous friction b·ẋ.</p>
+<h3>Derivation with Lagrange's equations</h3>
+<div class="eq">Pole centre of mass:   x_p = x + l·sin φ ,   y_p = l·cos φ
+Pole moment of inertia about its centre:   I = m·l²/3      (uniform rod of length 2l)
+
+Kinetic energy   T = ½·M·ẋ² + ½·m·(ẋ_p² + ẏ_p²) + ½·I·φ̇²
+                   = ½·(M+m)·ẋ² + m·l·ẋ·φ̇·cos φ + ½·(4/3)·m·l²·φ̇²
+Potential energy V = m·g·l·cos φ
+Lagrangian       L = T − V
+
+d/dt(∂L/∂ẋ) − ∂L/∂x = F − b·ẋ :
+    (M+m)·ẍ + m·l·φ̈·cos φ − m·l·φ̇²·sin φ = F − b·ẋ                    (1)
+d/dt(∂L/∂φ̇) − ∂L/∂φ = 0 :
+    (4/3)·m·l²·φ̈ + m·l·ẍ·cos φ − m·g·l·sin φ = 0
+ ⇒  (4/3)·l·φ̈ + ẍ·cos φ − g·sin φ = 0                                 (2)</div>
+<h3>Solving (1) and (2) for the accelerations</h3>
+<div class="eq">Let  T = (F − b·ẋ + m·l·φ̇²·sin φ) / (M+m).     From (1):  ẍ = T − m·l·φ̈·cos φ/(M+m)
+Put this into (2):
+    (4/3)·l·φ̈ + T·cos φ − m·l·φ̈·cos²φ/(M+m) − g·sin φ = 0
+
+    φ̈ = ( g·sin φ − T·cos φ ) / ( l·(4/3 − m·cos²φ/(M+m)) )
+    ẍ = T − m·l·φ̈·cos φ/(M+m)</div>
+<p>These are exactly the lines in <code>showcase/engine/pendulum.js</code>, <code>hw_core.c</code> and <code>cases/cs4.py</code> (the standard cart-pole model, with gym's numbers M = 1 kg, m = 0.1 kg, l = 0.5 m, g = 9.8 m/s²).</p>
+<h3>Integration: one RK4 step per sample</h3>
+<div class="eq">state s = (x, ẋ, φ, φ̇),  f(s, F) = (ẋ, ẍ, φ̇, φ̈),  h = 0.02 s,  F held over the sample
+k1 = f(s),  k2 = f(s + h/2·k1),  k3 = f(s + h/2·k2),  k4 = f(s + h·k3)
+s[k+1] = s[k] + h/6·(k1 + 2·k2 + 2·k3 + k4)</div>
+<h3>Why it is unstable: linearise around upright</h3>
+<div class="eq">sin φ ≈ φ, cos φ ≈ 1, φ̇² ≈ 0, b = 0:
+    φ̈ = ( g·φ − F/(M+m) ) / ( l·(4/3 − m/(M+m)) )
+⇒  Φ(s)/F(s) = −1/((M+m)·l·(4/3 − m/(M+m))) / ( s² − p² ),    p = √( g / (l·(4/3 − m/(M+m))) )
+
+nominal:  l·(4/3 − 0.1/1.1) = 0.621 m,   p = √(9.8/0.621) = 3.97 rad/s</div>
+<p>A pole at +3.97 rad/s means a small tilt grows by a factor e every 0.25 s if nothing acts: much faster than CS1. The sign is negative: pushing the cart right (F &gt; 0) tips the pole left. So the force is F = −u, which makes the PID direct-acting (u &gt; 0 when the pole leans less than asked).</p>
+<h3>Holding a lean: why the cart must accelerate forever</h3>
+<p>The setpoint is a lean angle. To keep the pole still at φ (φ̈ = φ̇ = 0), equation (2) gives</p>
+<div class="eq">ẍ = g·tan φ              (5° → 0.857 m/s², constantly)
+F = (M+m)·g·tan φ + b·ẋ   (force needed; from (1))</div>
+<p>So the cart speeds up the whole time. With no friction (b = 0) the force stays constant (0.94 N at 5° for the nominal pendulum) and the lean can be held for ever. With friction, the force needed grows with the speed and reaches the 10 N limit at</p>
+<div class="eq">t_fail = ( F_max − (M+m)·g·tan φ ) / ( b·g·tan φ )
+
+example: M = 2 kg, m = 0.15 kg, b = 0.55 N·s/m, φ = 5°:
+    t_fail = (10 − 2.15·0.857) / (0.55·0.857) = 17.3 s</div>
+<p>After that no controller can hold the pole: it falls whatever the gains. Without noise the RL agent falls at 18.8 s and the fixed PID at 18.7 s; with sensor noise 0.05° at 17.3 s and 17.8 s. Noise only brings it forward, because noisy readings make u hit the ±10 N limit more often (about 30 % of samples instead of 10 %). To show the pendulum for a long time, keep the lean at 0° or the friction at 0.</p>
+<p class="mute">Step test (lean 0 → 5°): RL agent 16.2 % overshoot, 0.54 s; best fixed PID 15.9 %, 0.44 s. With the cart 50 % heavier: RL 16.7 %, fixed 35.2 %.</p>
+</section>
+
+<section id="scores">
+<h2>9. What the scores mean</h2>
+<p>Each score is computed from the last setpoint change or disturbance ("segment"), on the true output, exactly as <code>core/tools.py: score</code>.</p>
+<table><tr><th>Score</th><th>Definition</th><th>Plain meaning</th></tr>
+<tr><td>Overshoot %</td><td>100·(peak − r_new)/(r_new − r_old), peak taken in the step's direction, never below 0</td><td>how far it went past the new target</td></tr>
+<tr><td>Settling time</td><td>time from the change to the last sample with |r − y| &gt; 2 % of the step</td><td>when it stays within ±2 % for good</td></tr>
+<tr><td>ISE</td><td>Σ e²·dt</td><td>punishes big errors heavily</td></tr>
+<tr><td>IAE</td><td>Σ |e|·dt</td><td>area between output and setpoint</td></tr>
+<tr><td>Effort</td><td>Σ |u[k] − u[k−1]|</td><td>how much the actuator moves</td></tr></table>
+</section>
+
+<section id="board">
+<h2>10. On the STM32F407</h2>
+<p>All four agents (about 75 KB of weights) and all four processes run on the chip at once. The chip's 1 ms timer paces each process at its real sample time; each sample: the agent decides (every 2 samples), the PID computes u, the process equations above move one step. The PC only watches: <code>bridge.py</code> reads a block of the chip's RAM through the ST-LINK debug cable (SWD) about 30 times a second, without stopping the program, and writes commands into a small mailbox. "Lost samples" only means a sample was not shown on the page; the control loop on the chip never waits for the PC.</p>
+<table><tr><th>Measured on the board</th><th>Value</th></tr>
+<tr><td>One network decision</td><td>0.56 – 0.58 ms (93–98 k cycles at 168 MHz)</td></tr>
+<tr><td>CPU busy</td><td>about 22 – 26 %</td></tr>
+<tr><td>Flash / RAM</td><td>109 KB of 1 MB / 32 KB of 128 KB</td></tr>
+<tr><td>Step tests on the chip</td><td>CS1 15.1 %, CS2 83.2 %, CS3 25.1 %, pendulum 16.2 % (= Python)</td></tr></table>
+</section>
+
+<section id="limits">
+<h2>11. Honest limitations</h2>
+<ol>
+<li>The agent expects setpoint changes at one point of its decision cycle (section 3).</li>
+<li>Pendulum at nominal settings: RL and the best fixed PID are practically equal; the agent's gain is adapting when the plant changes.</li>
+<li>CS2 still overshoots 83 %: dead time on an unstable process is hard for any PID (section 6).</li>
+<li>Only the pendulum's tilt is controlled; the cart drifts, and holding a lean with friction is impossible for long (section 8).</li>
+<li>The CS1 to CS3 pictures are analogies; the numbers are exact. CS3 leaves out the direct term, as the authors did.</li>
+<li>On the board the processes are simulated on the chip, not physical plants.</li>
+</ol>
+</section>
+
+</article>
+</div>
+</body>
+</html>
