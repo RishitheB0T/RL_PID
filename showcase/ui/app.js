@@ -1,0 +1,320 @@
+// showcase/ui/app.js : the dashboard. Builds the controls, runs the loop, draws everything.
+import { loadSims } from './engine-adapter.js';
+import { StripChart, sparkline } from './chart.js';
+import { Stage } from './visuals.js';
+
+const $ = (id) => document.getElementById(id);
+
+// ---------- words shown for each process (plain language) ----------
+const STORY = {
+  cs1: { label: 'Magnetic levitation', blurb: 'An <b>unstable</b> process: if nothing acts, the output runs away exponentially (like a levitating ball dropping or flying up to the magnet). The agent keeps it at the target and re-picks the PID gains every <b>0.2 s</b>.' },
+  cs2: { label: 'Levitation with delay', blurb: 'The same unstable process, but every command arrives <b>0.4 s late</b> (dead time). Too much gain and it oscillates, too little and it runs away, so a plain P-controller only works for 1 &lt; Kp &lt; 3.3.' },
+  cs3: { label: 'Runaway reactor', blurb: "The original paper's hardest case: a slow unstable process (time in minutes). Here the authors' agent overshot by <b>99.7 %</b> and took 58 min to settle; this agent's step test gives <b>25 %</b> and 7 min." },
+  pendulum: { label: 'Inverted pendulum', blurb: 'A pole balanced upright on a moving cart: the classic unstable mechanical system. The controller only has the cart force; the agent tunes the PID live while the cart keeps the pole up.' },
+};
+// best fixed PID on the Python step test (results/cs*_evaluate.txt), for the "verified" line
+const FIXED_TEST = {
+  cs1: { overshoot: 19.9, settling: 2.5, ise: 0.122, iae: 0.310 },
+  cs2: { overshoot: 122.6, settling: 9.6, ise: 1.933, iae: 2.678 },
+  cs3: { overshoot: 56.7, settling: 9.0, ise: 1.844, iae: 3.179 },
+};
+const WINDOW = { cs1: 20, cs2: 30, cs3: 120, pendulum: 12 };
+const SPEEDS = [0.25, 0.5, 1, 2, 4];
+
+const S = { sims: {}, order: [], active: null, paused: false, speed: 1, compare: true, tour: null, deadTimer: {}, lastEvents: {} };
+
+// ---------- start ----------
+const { sims, mocked, order } = await loadSims({ compare: true });
+S.sims = sims; S.order = order;
+// every process starts with a step from rest, like the Python step test
+for (const id of order) { const sm = sims[id]; sm.step(); if (sm.info.kind !== 'pendulum') alignedSetpoint(sm, sm.info.testStep ?? 1); }
+$('mockBadge').hidden = !Object.keys(mocked).length;
+$('mockBadge').textContent = Object.values(mocked).some(v => v.startsWith('mock')) ? 'mock engine' : 'pendulum model: training';
+if (Object.keys(mocked).length) $('mockBadge').title = Object.entries(mocked).map(([k, v]) => `${k}: ${v}`).join('\n');
+const canCompare = (id) => !(mocked[id] || '').startsWith('fixed');
+
+const stage = new Stage($('stage'));
+const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const chartY = new StripChart($('chartY'), { lanes: [{ minSpan: 0.6, series: [
+  { key: 'r', color: 'rgba(244,247,255,0.75)', width: 1.3, dash: [3, 4], step: true },
+  { key: 'twinY', color: css('--fx'), width: 1.6, dash: [6, 4] },
+  { key: 'y', color: css('--rl'), width: 2.4, glow: 10, fill: 'rgba(51,224,255,0.10)', dot: true },
+] }] });
+const chartU = new StripChart($('chartU'), { lanes: [{ minSpan: 2, series: [
+  { key: 'twinU', color: css('--fx'), width: 1.2, dash: [5, 4] },
+  { key: 'u', color: css('--u'), width: 1.8, glow: 8, fill: 'rgba(169,139,255,0.10)', dot: true, step: true },
+] }] });
+const chartG = new StripChart($('chartG'), { lanes: [
+  { label: 'Kp', labelColor: css('--kp'), minSpan: 0.5, series: [{ key: 'twinKp', color: 'rgba(255,181,71,0.55)', width: 1, dash: [4, 4], step: true }, { key: 'Kp', color: css('--kp'), width: 1.8, glow: 6, step: true, dot: true }] },
+  { label: 'Ki', labelColor: css('--ki'), minSpan: 0.5, series: [{ key: 'twinKi', color: 'rgba(255,181,71,0.55)', width: 1, dash: [4, 4], step: true }, { key: 'Ki', color: css('--ki'), width: 1.8, glow: 6, step: true, dot: true }] },
+  { label: 'Kd', labelColor: css('--kd'), minSpan: 0.1, series: [{ key: 'twinKd', color: 'rgba(255,181,71,0.55)', width: 1, dash: [4, 4], step: true }, { key: 'Kd', color: css('--kd'), width: 1.8, glow: 6, step: true, dot: true }] },
+] });
+
+buildTabs(); buildSpeed(); bindControls();
+switchTo(order[0]);
+requestAnimationFrame(loop);
+
+// ---------- process tabs ----------
+function buildTabs() {
+  const nav = $('procTabs'); nav.innerHTML = '';
+  order.forEach((id, i) => {
+    const info = sims[id].info;
+    const b = document.createElement('button');
+    b.className = 'proc-tab'; b.dataset.id = id;
+    b.innerHTML = `<div class="pt-top"><span class="pt-short">${id === 'pendulum' ? 'PEND' : id.toUpperCase()}</span><span class="pt-key">${i + 1}</span></div>
+      <div class="pt-name">${STORY[id]?.label || info.name}</div><canvas></canvas><span class="pt-status"></span>`;
+    b.onclick = () => { stopTour(); switchTo(id); };
+    nav.appendChild(b);
+  });
+}
+
+function switchTo(id) {
+  S.active = id;
+  const sim = sims[id], info = sim.info, idx = order.indexOf(id);
+  document.querySelectorAll('.proc-tab').forEach(t => t.classList.toggle('active', t.dataset.id === id));
+  $('procEyebrow').textContent = `Process ${idx + 1} of ${order.length} · ${STORY[id]?.label || ''}${mocked[id] ? (mocked[id].startsWith('fixed') ? ' · fixed PID for now' : ' · mock') : ''}`;
+  const nm = info.name.replace(/^(Easy|Medium|Hard):\s*/, ''); $('procName').textContent = nm[0].toUpperCase() + nm.slice(1);
+  $('procTf').textContent = info.tf;
+  $('procBlurb').innerHTML = STORY[id]?.blurb || '';
+  stage.setProcess(info);
+  const win = WINDOW[id] || 20;
+  for (const c of [chartY, chartU, chartG]) c.setWindow(win, info.timeUnit);
+  // setpoint slider + quick chips
+  const [lo, hi] = info.setpointRange, sl = $('spSlider');
+  sl.min = lo; sl.max = hi; sl.step = (hi - lo) / 40; sl.value = sim.setpoint ?? sim.last?.r ?? 0;
+  const chips = $('spChips'); chips.innerHTML = '';
+  const vals = [lo, lo + (hi - lo) * 0.25, (lo + hi) / 2, lo + (hi - lo) * 0.75, hi];
+  for (const v of vals) { const c = document.createElement('button'); c.className = 'chip'; c.textContent = fmtNum(v); c.onclick = () => setSetpoint(v); chips.appendChild(c); }
+  // plant parameters
+  const box = $('plantParams'); box.innerHTML = '';
+  for (const p of info.params) {
+    const wrap = document.createElement('div'); wrap.className = 'param';
+    const v = sim.params?.[p.key] ?? p.default;
+    wrap.innerHTML = `<label class="ctl-label">${p.label} <output>${fmtNum(v)}${p.unit && p.unit !== '×' ? ' ' + p.unit : p.unit === '×' ? '×' : ''}</output></label>
+      <input type="range" min="${p.min}" max="${p.max}" step="${p.step}" value="${v}">`;
+    const inp = wrap.querySelector('input'), out = wrap.querySelector('output');
+    const upd = () => { const x = +inp.value; out.textContent = fmtNum(x) + (p.unit === '×' ? '×' : p.unit ? ' ' + p.unit : ''); wrap.classList.toggle('changed', Math.abs(x - p.default) > 1e-9); fill(inp); };
+    inp.oninput = () => { sim.setParam(p.key, +inp.value); upd(); };
+    upd(); box.appendChild(wrap);
+  }
+  $('noiseSlider').max = info.kind === 'pendulum' ? 0.02 : 0.05;
+  $('noiseSlider').step = info.kind === 'pendulum' ? 0.001 : 0.0025;
+  $('noiseSlider').value = sim.noise ?? 0;
+  $('noiseOut').textContent = (+$('noiseSlider').value).toFixed(3);
+  if (canCompare(id)) sim.setCompare?.(S.compare);
+  updateSetpointUI(); fill($('noiseSlider'));
+  renderVerified();
+  S.lastEvents[id] = sim.events?.length ?? 0;
+}
+
+// ---------- controls ----------
+function buildSpeed() {
+  const seg = $('speedSeg');
+  for (const v of SPEEDS) {
+    const b = document.createElement('button'); b.textContent = v + '×'; b.dataset.v = v;
+    b.onclick = () => setSpeed(v); seg.appendChild(b);
+  }
+  setSpeed(1);
+}
+function setSpeed(v) { S.speed = v; document.querySelectorAll('#speedSeg button').forEach(b => b.classList.toggle('on', +b.dataset.v === v)); }
+function setPaused(p) { S.paused = p; $('playBtn').classList.toggle('paused', p); }
+function setSetpoint(v) {
+  const sim = sims[S.active], [lo, hi] = sim.info.setpointRange;
+  v = Math.min(hi, Math.max(lo, +(+v).toFixed(4)));
+  alignedSetpoint(sim, v); $('spSlider').value = v; updateSetpointUI();
+}
+// The agent picks new gains every `actionRepeat` samples. In training, a setpoint change always
+// landed at the same point of that cycle (one sample after a decision), so new setpoints are
+// applied there too: at most one sample (0.1 s; CS3: 1 min) later than the click.
+function alignedSetpoint(sim, v) {
+  const ar = sim.info.actionRepeat || 1;
+  for (let i = 0; i < ar && sim.k % ar !== 1 % ar && !sim.ranAway; i++) sim.step();
+  sim.setSetpoint(v);
+}
+function updateSetpointUI() { const sim = sims[S.active]; $('spOut').textContent = fmtNum(sim.setpoint ?? +$('spSlider').value); fill($('spSlider')); }
+function kick(sign = 1) {
+  const sim = sims[S.active], amt = sim.info.disturbances?.kick ?? 0.3;
+  sim.disturb('kick', sign * amt); stage.burst('kick');
+  toast(sign > 0 ? 'Kick +' : 'Kick −', 'disturbance on the output', 700);
+}
+function reset() {
+  const sim = sims[S.active]; sim.reset(); sim.step(); chartY.resetRanges(); chartU.resetRanges(); chartG.resetRanges();
+  S.lastEvents[S.active] = sim.events?.length ?? 0;
+}
+function fill(inp) { const p = (inp.value - inp.min) / (inp.max - inp.min) * 100; inp.style.setProperty('--p', p + '%'); }
+
+function bindControls() {
+  $('playBtn').onclick = () => setPaused(!S.paused);
+  $('resetBtn').onclick = reset;
+  $('spSlider').oninput = (e) => setSetpoint(e.target.value);
+  $('kickUp').onclick = () => kick(1);
+  $('kickDown').onclick = () => kick(-1);
+  $('noiseSlider').oninput = (e) => { sims[S.active].setNoise(+e.target.value); $('noiseOut').textContent = (+e.target.value).toFixed(3); fill(e.target); };
+  $('plantReset').onclick = () => { const s = sims[S.active]; s.resetParams ? s.resetParams() : s.info.params.forEach(p => s.setParam(p.key, p.default)); switchTo(S.active); };
+  $('compareToggle').onchange = (e) => { S.compare = e.target.checked; for (const id of order) if (canCompare(id)) sims[id].setCompare?.(S.compare); };
+  $('howBtn').onclick = () => openHow(true);
+  $('howClose').onclick = () => openHow(false);
+  $('howModal').onclick = (e) => { if (e.target.id === 'howModal') openHow(false); };
+  $('tourBtn').onclick = () => S.tour ? stopTour() : startTour();
+  addEventListener('keydown', (e) => {
+    if (e.target.tagName === 'INPUT' && e.target.type !== 'range') return;
+    const k = e.key;
+    if (k >= '1' && k <= '9' && order[+k - 1]) { stopTour(); switchTo(order[+k - 1]); }
+    else if (k === ' ') { e.preventDefault(); setPaused(!S.paused); }
+    else if (k === 'd' || k === 'D') kick(e.shiftKey ? -1 : 1);
+    else if (k === 'r' || k === 'R') reset();
+    else if (k === 't' || k === 'T') S.tour ? stopTour() : startTour();
+    else if (k === 'h' || k === 'H') openHow($('howModal').hidden);
+    else if (k === 'Escape') openHow(false);
+    else if (k === 'ArrowUp' || k === 'ArrowDown') {
+      if (e.target.type === 'range') return;
+      e.preventDefault(); const info = sims[S.active].info, st = (info.setpointRange[1] - info.setpointRange[0]) / 8;
+      setSetpoint((sims[S.active].setpoint ?? 0) + (k === 'ArrowUp' ? st : -st));
+    }
+  });
+}
+function openHow(show) { $('howModal').hidden = !show; }
+
+let toastTimer = 0;
+function toast(text, sub = '', ms = 1200, bad = false) {
+  const t = $('toast'); t.innerHTML = text + (sub ? `<span class="sub">${sub}</span>` : '');
+  t.classList.toggle('bad', bad); t.classList.add('show'); clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), ms);
+}
+
+// ---------- auto tour: a scripted demo that cycles through everything ----------
+function startTour() {
+  $('tourBtn').classList.add('on'); setPaused(false);
+  const steps = [];
+  for (const id of order) {
+    const info = sims[id].info, [lo, hi] = info.setpointRange, mid = (lo + hi) / 2, step = info.testStep ?? (hi - lo) / 4;
+    const a = id === 'pendulum' ? mid : lo, b = id === 'pendulum' ? Math.min(hi, mid + (hi - lo) / 4) : Math.min(hi, lo + step);
+    const w = (WINDOW[id] || 20) / (info.defaultSpeed || 1);       // wall seconds that fill the plot
+    steps.push(
+      { at: 0, run: () => { switchTo(id); setSetpoint(a); } },
+      { at: 0.08 * w, run: () => { setSetpoint(b); toast('Setpoint step', `${fmtNum(a)} → ${fmtNum(b)}`); } },
+      { at: 0.38 * w, run: () => kick(1) },
+      { at: 0.62 * w, run: () => { setSetpoint(id === 'pendulum' ? a : Math.min(hi, b + step / 2)); toast('New setpoint', fmtNum(sims[id].setpoint)); } },
+      { at: 0.95 * w, run: () => {} },
+    );
+  }
+  // turn relative times into a timeline
+  let t = 0; const tl = []; let base = 0;
+  for (let i = 0; i < steps.length; i++) {
+    if (steps[i].at === 0 && i) base = t;
+    t = base + steps[i].at; tl.push({ t, run: steps[i].run });
+  }
+  S.tour = { tl, i: 0, clock: 0, end: t + 0.5 };
+}
+function stopTour() { if (!S.tour) return; S.tour = null; $('tourBtn').classList.remove('on'); }
+function tickTour(dt) {
+  const T = S.tour; if (!T) return;
+  T.clock += dt;
+  while (T.i < T.tl.length && T.clock >= T.tl[T.i].t) { T.tl[T.i].run(); T.i++; }
+  if (T.clock >= T.end) { T.i = 0; T.clock = 0; }
+}
+
+// ---------- main loop ----------
+let lastT = performance.now(), sinceSample = 0, uiTick = 0;
+function loop(now) {
+  const dt = Math.min(0.1, (now - lastT) / 1000); lastT = now;
+  if (!S.paused) {
+    tickTour(dt);
+    for (const id of [S.active]) {   // the others stay frozen, so switching back shows them as you left them
+      const sim = sims[id], sp = (sim.info.defaultSpeed || 1) * S.speed;
+      const out = sim.advance(dt, sp);
+      if (id === S.active) sinceSample = out.length ? 0 : sinceSample + dt;
+      // after a run-away: say so, then restart that process after a moment
+      if (sim.ranAway && !S.deadTimer[id]) {
+        S.deadTimer[id] = 2.2;
+        if (id === S.active) toast('Lost control', 'the output ran away · restarting', 2000, true);
+      }
+      if (S.deadTimer[id]) { S.deadTimer[id] -= dt; if (S.deadTimer[id] <= 0) { delete S.deadTimer[id]; sim.reset(); sim.step(); } }
+    }
+  }
+  const sim = sims[S.active], info = sim.info;
+  // new disturbance events from elsewhere (e.g. the tour) -> burst on the stage
+  const evs = sim.events || []; const seen = S.lastEvents[S.active] ?? evs.length;
+  S.lastEvents[S.active] = evs.length;
+
+  const win = WINDOW[S.active] || 20, n = Math.ceil(win / info.dt) + 4;
+  const cols = sim.series(n);
+  const s = sim.last;
+  const tNow = s ? s.t : 0;
+  // CS2: the commands still travelling through the dead time
+  let pipe;
+  if (sim.params?.delay !== undefined && cols.u.length) {
+    const d = Math.round(sim.params.delay / info.dt); pipe = Array.from(cols.u.slice(Math.max(0, cols.u.length - d)));
+  }
+  stage.draw({ s, cols, compare: S.compare, params: sim.params, speed: (info.defaultSpeed || 1) * S.speed, pipe,
+    subStep: Math.min(1, sinceSample / (info.dt / ((info.defaultSpeed || 1) * S.speed))) }, dt);
+  const evVisible = evs.filter(e => e.t >= tNow - win);
+  chartY.draw(cols, tNow, evVisible); chartU.draw(cols, tNow, evVisible); chartG.draw(cols, tNow, []);
+
+  if ((uiTick += dt) > 0.1) { uiTick = 0; renderText(sim); renderTabs(); }
+  requestAnimationFrame(loop);
+}
+
+// ---------- text panels (10 times a second is plenty) ----------
+function renderText(sim) {
+  const s = sim.last; if (!s) return;
+  const tw = S.compare && s.twin ? s.twin : null;
+  const yl = sim.info.kind === 'pendulum' && s.state ? `θ ${(s.state.theta * 57.2958).toFixed(1)}°` : `y ${s.y.toFixed(3)}`;
+  $('hud').innerHTML = `
+    <span class="h rl"><b>${sim.controller === 'fixed' ? 'PID' : 'RL'}</b>${yl}</span>
+    ${tw ? `<span class="h fx"><b>fixed</b>${sim.info.kind === 'pendulum' && tw.state ? `θ ${(tw.state.theta * 57.2958).toFixed(1)}°` : `y ${tw.ranAway ? 'ran away' : tw.y.toFixed(3)}`}</span>` : ''}
+    <span class="h"><b>Kp</b><span style="color:var(--kp)">${fmtG(s.Kp)}</span></span>
+    <span class="h"><b>Ki</b><span style="color:var(--ki)">${fmtG(s.Ki)}</span></span>
+    <span class="h"><b>Kd</b><span style="color:var(--kd)">${fmtG(s.Kd)}</span></span>
+    <span class="h"><b>t</b>${s.t.toFixed(sim.info.dt >= 1 ? 0 : 1)} ${sim.info.timeUnit}</span>`;
+  $('yVal').innerHTML = `<span class="rl">${s.y.toFixed(3)}</span>${tw ? ` · <span class="fx">${tw.ranAway ? '—' : tw.y.toFixed(3)}</span>` : ''} · r ${fmtNum(s.r)}`;
+  $('uVal').innerHTML = `<span class="rl" style="color:var(--u)">${s.u.toFixed(2)}</span>${tw ? ` · <span class="fx">${tw.u.toFixed(2)}</span>` : ''}`;
+  renderMetrics(sim);
+  if (document.activeElement !== $('spSlider')) { $('spSlider').value = sim.setpoint ?? s.r; updateSetpointUI(); }
+}
+
+function renderMetrics(sim) {
+  const m = sim.metrics; if (!m) return;
+  const a = m.segment, b = S.compare && m.twin ? m.twin.segment : null, unit = sim.info.timeUnit;
+  const isSp = a.kind === 'setpoint' && a.overshoot !== null;
+  const rows = [
+    isSp ? { name: 'Overshoot', u: '%', a: a.overshoot, b: b?.overshoot, d: 1 } : { name: 'Peak deviation', u: '', a: a.peakDeviation, b: b?.peakDeviation, d: 3 },
+    { name: 'Settling time', u: unit, a: a.settled ? a.settling : null, b: b ? (b.settled ? b.settling : null) : undefined, d: 1, pending: 'settling…' },
+    { name: 'ISE', u: '', a: a.ise, b: b?.ise, d: 3, hint: 'error² summed' },
+    { name: 'IAE', u: '', a: a.iae, b: b?.iae, d: 3, hint: '|error| summed' },
+  ];
+  const twinDead = m.twin?.ranAway || sim.last?.twin?.ranAway;
+  $('metrics').innerHTML = rows.map(r => {
+    const has = (v) => v !== null && v !== undefined && Number.isFinite(v);
+    const aw = has(r.a) && (!has(r.b) || r.a <= r.b) && r.b !== undefined, bw = has(r.b) && (!has(r.a) || r.b < r.a);
+    const tot = (has(r.a) ? r.a : 0) + (has(r.b) ? r.b : 0) || 1;
+    return `<div class="metric"><div class="mname"><span>${r.name}</span><span>${r.u}</span></div>
+      <div class="mrow rl ${aw ? 'win' : ''}"><span class="who">RL</span><span class="v">${has(r.a) ? r.a.toFixed(r.d) : (r.pending || '—')}</span></div>
+      ${r.b !== undefined ? `<div class="mrow fx ${bw ? 'win' : ''}"><span class="who">fixed</span><span class="v">${twinDead ? 'ran away' : has(r.b) ? r.b.toFixed(r.d) : (r.pending || '—')}</span></div>` : ''}
+      ${r.b !== undefined && has(r.a) && has(r.b) ? `<div class="bar"><i style="width:${r.a / tot * 100}%;background:var(--rl)"></i><i style="width:${r.b / tot * 100}%;background:var(--fx)"></i></div>` : ''}
+    </div>`;
+  }).join('');
+}
+
+function renderVerified() {
+  const id = S.active, p = sims[id].info.published, fx = FIXED_TEST[id];
+  if (!p) { $('verified').innerHTML = `<span class="tag">step test</span><span>Python step-test numbers appear here once this agent is trained.</span>`; return; }
+  const u = sims[id].info.timeUnit;
+  $('verified').innerHTML = `<span class="tag">verified · Python step test 0→1</span>
+    <span>Overshoot <b style="color:var(--rl)">${p.overshoot}%</b>${fx ? ` vs <b style="color:var(--fx)">${fx.overshoot}%</b>` : ''}</span>
+    <span>Settling <b style="color:var(--rl)">${p.settling} ${u}</b>${fx ? ` vs <b style="color:var(--fx)">${fx.settling} ${u}</b>` : ''}</span>
+    <span>ISE <b style="color:var(--rl)">${p.ise}</b>${fx ? ` vs <b style="color:var(--fx)">${fx.ise}</b>` : ''}</span>`;
+}
+
+function renderTabs() {
+  for (const id of order) {
+    const tab = document.querySelector(`.proc-tab[data-id="${id}"]`); if (!tab) continue;
+    const sim = sims[id], c = sim.series(Math.ceil((WINDOW[id] || 20) / sim.info.dt));
+    sparkline(tab.querySelector('canvas'), c.y, c.r, id === S.active ? '#33e0ff' : '#7fa6d6', !sim.ranAway);
+    tab.querySelector('.pt-status').classList.toggle('bad', sim.ranAway);
+  }
+}
+
+// ---------- formatting ----------
+function fmtNum(v) { v = +v; return Math.abs(v) >= 10 ? v.toFixed(1) : Math.abs(v - Math.round(v)) < 1e-9 ? v.toFixed(1) : v.toFixed(2); }
+function fmtG(v) { if (!Number.isFinite(v)) return '—'; const a = Math.abs(v); return a >= 100 ? v.toFixed(0) : a >= 10 ? v.toFixed(1) : v.toFixed(2); }

@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RL-PID Live</title>
+  <meta name="description" content="A reinforcement-learning agent re-tunes a PID controller live on four unstable processes.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="ui/styles.css">
+</head>
+<body>
+  <div class="bg-glow" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">
+        <svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="17" /><path d="M5 24 Q12 8 20 20 T35 16" /></svg>
+      </div>
+      <div>
+        <div class="brand-title">RL&#8209;PID <span>Live</span></div>
+        <div class="brand-sub">An RL agent re-tuning a PID controller, every 2 samples</div>
+      </div>
+    </div>
+
+    <nav class="proc-tabs" id="procTabs" aria-label="Choose a process"></nav>
+
+    <div class="top-actions">
+      <span class="badge badge-mock" id="mockBadge" hidden title="The real engine isn't loaded yet; this is a stand-in controller">mock engine</span>
+      <button class="btn ghost" id="tourBtn" title="Auto tour (T)"><span class="dot"></span>Auto tour</button>
+      <button class="btn ghost" id="howBtn" title="How it works (H)">How it works</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- ======== left: the process animation and the controls ======== -->
+    <section class="stage-col">
+      <div class="panel stage-panel">
+        <div class="stage-head">
+          <div>
+            <div class="eyebrow" id="procEyebrow">Process 1 of 4</div>
+            <h1 id="procName">Unstable process</h1>
+          </div>
+          <div class="tf" id="procTf">G(s) = 1/(s − 1)</div>
+        </div>
+        <div class="stage-wrap">
+          <canvas id="stage"></canvas>
+          <div class="hud" id="hud"></div>
+          <div class="toast" id="toast"></div>
+        </div>
+        <p class="proc-blurb" id="procBlurb"></p>
+      </div>
+
+      <div class="panel controls">
+        <div class="ctl-group playback" style="grid-area:play">
+          <button class="btn icon primary" id="playBtn" title="Play / pause (Space)" aria-label="Play or pause">
+            <svg viewBox="0 0 24 24" class="i-pause"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+            <svg viewBox="0 0 24 24" class="i-play"><path d="M7 5l12 7-12 7z"/></svg>
+          </button>
+          <button class="btn icon" id="resetBtn" title="Reset (R)" aria-label="Reset">
+            <svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v5h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          </button>
+          <div class="seg" id="speedSeg" role="group" aria-label="Speed"></div>
+        </div>
+
+        <div class="ctl-group" style="grid-area:sp">
+          <label class="ctl-label">Setpoint <output id="spOut">1.00</output></label>
+          <input type="range" id="spSlider" min="0" max="2" step="0.05" value="1">
+          <div class="chip-row" id="spChips"></div>
+        </div>
+
+        <div class="ctl-group" style="grid-area:dist">
+          <label class="ctl-label">Disturbance</label>
+          <div class="chip-row">
+            <button class="btn kick" id="kickUp" title="Kick (D)">⇡ Kick +</button>
+            <button class="btn kick" id="kickDown" title="Kick down (Shift+D)">⇣ Kick −</button>
+          </div>
+          <label class="ctl-label small">Sensor noise <output id="noiseOut">0.000</output></label>
+          <input type="range" id="noiseSlider" min="0" max="0.1" step="0.005" value="0">
+        </div>
+
+        <div class="ctl-group plant" style="grid-area:plant">
+          <label class="ctl-label">Tweak the process <button class="link" id="plantReset">reset</button></label>
+          <div id="plantParams"></div>
+        </div>
+
+        <div class="ctl-group compare" style="grid-area:cmp">
+          <label class="switch">
+            <input type="checkbox" id="compareToggle" checked>
+            <span class="track"><span class="thumb"></span></span>
+            <span>Race against the best <em>fixed</em> PID</span>
+          </label>
+          <div class="legend-row">
+            <span class="lg rl">RL agent</span>
+            <span class="lg fx">Fixed PID</span>
+            <span class="lg sp">Setpoint</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======== right: live plots and scores ======== -->
+    <section class="plots-col">
+      <div class="panel chart-panel tall">
+        <div class="chart-head"><h2>Output vs setpoint</h2><span class="chart-val" id="yVal"></span></div>
+        <div class="chart-box"><canvas id="chartY"></canvas></div>
+      </div>
+      <div class="panel chart-panel">
+        <div class="chart-head"><h2>Control effort <span class="muted">u</span></h2><span class="chart-val" id="uVal"></span></div>
+        <div class="chart-box"><canvas id="chartU"></canvas></div>
+      </div>
+      <div class="panel chart-panel gains">
+        <div class="chart-head"><h2>PID gains chosen by the agent</h2><span class="muted small">live</span></div>
+        <div class="chart-box"><canvas id="chartG"></canvas></div>
+      </div>
+      <div class="panel metrics-panel">
+        <div class="chart-head"><h2>Scoreboard <span class="muted">since the last change</span></h2></div>
+        <div class="metrics" id="metrics"></div>
+        <div class="verified" id="verified"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="keys">
+    <span><kbd>1</kbd>–<kbd>4</kbd> switch</span><span><kbd>Space</kbd> pause</span><span><kbd>D</kbd> kick</span>
+    <span><kbd>↑</kbd><kbd>↓</kbd> setpoint</span><span><kbd>R</kbd> reset</span><span><kbd>T</kbd> tour</span><span><kbd>H</kbd> how it works</span>
+  </footer>
+
+  <!-- ======== how it works ======== -->
+  <div class="modal" id="howModal" hidden>
+    <div class="modal-card">
+      <button class="btn icon close" id="howClose" aria-label="Close">✕</button>
+      <div class="eyebrow">How it works</div>
+      <h2 class="modal-title">A normal PID controller, with an RL agent turning its knobs</h2>
+      <svg class="loop" viewBox="0 0 900 250" id="loopSvg" aria-label="Control loop diagram">
+        <defs>
+          <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker>
+        </defs>
+        <g class="wires">
+          <path class="wire" d="M100 150 H180" marker-end="url(#arr)"/>
+          <path class="wire" d="M330 150 H410" marker-end="url(#arr)"/>
+          <path class="wire" d="M560 150 H640" marker-end="url(#arr)"/>
+          <path class="wire" d="M790 150 H860 V225 H140 V170" marker-end="url(#arr)"/>
+          <path class="wire agent" d="M255 75 V128" marker-end="url(#arr)"/>
+          <path class="wire agent" d="M800 150 V40 H340" marker-end="url(#arr)"/>
+        </g>
+        <g class="flow">
+          <path d="M100 150 H180"/><path d="M330 150 H410"/><path d="M560 150 H640"/>
+          <path d="M790 150 H860 V225 H140 V170"/>
+        </g>
+        <g class="flow agent"><path d="M800 150 V40 H340"/><path d="M255 75 V128"/></g>
+        <text x="40" y="155" class="lbl">setpoint</text>
+        <g class="node"><rect x="180" y="128" width="150" height="46" rx="12"/><text x="255" y="157">error  e = r − y</text></g>
+        <g class="node pid"><rect x="410" y="128" width="150" height="46" rx="12"/><text x="485" y="157">PID → u</text></g>
+        <g class="node plant"><rect x="640" y="128" width="150" height="46" rx="12"/><text x="715" y="157">process</text></g>
+        <g class="node agentbox"><rect x="170" y="18" width="170" height="56" rx="14"/><text x="255" y="44">RL agent</text><text x="255" y="62" class="sub">picks Kp, Ki, Kd</text></g>
+        <text x="575" y="32" class="lbl agent">sees: setpoint, output now, output before</text>
+        <text x="455" y="243" class="lbl">measured output y (feedback)</text>
+      </svg>
+      <div class="how-grid">
+        <div><h3>1 · The PID</h3><p>A PID controller looks at the error (how far the output is from the target) and pushes the process back. It has three knobs: <b>Kp</b> reacts to the error now, <b>Ki</b> to the error that has built up, <b>Kd</b> to how fast the error is changing.</p></div>
+        <div><h3>2 · The agent</h3><p>Normally an engineer sets the knobs once and leaves them. Here a neural network, trained by reinforcement learning (trial and error with a score), <b>re-chooses all three knobs every 2 samples</b>, based on what it sees right now.</p></div>
+        <div><h3>3 · Why it matters</h3><p>Every process here is <b>unstable</b>: left alone, its output runs away. A fixed setting is a compromise. The agent can be aggressive when far from the target and gentle when close, which is why it beats the best fixed PID.</p></div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="ui/app.js"></script>
+</body>
+</html>
