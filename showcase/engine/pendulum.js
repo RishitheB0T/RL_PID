@@ -57,6 +57,11 @@ export class PendulumPlant {
     this.s[2] += amount / DEG;
   }
 
+  /** A tap on the pole: its tilt rate jumps by `amount` degrees per second. */
+  tap(amount) {
+    this.s[3] += amount / DEG;
+  }
+
   setParams(params) {
     this.params = { ...this.params, ...params };
   }

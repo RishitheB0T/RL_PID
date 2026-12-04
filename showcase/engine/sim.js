@@ -131,6 +131,9 @@ export class Sim {
   // ===== stepping =====
   step() {
     if (this.ranAway) return this.last;
+    if (this.pendingSetpoint !== null && this.main.untilDecision === 1 % this.info.actionRepeat) {
+      this.setSetpoint(this.pendingSetpoint, { immediate: true });
+    }
     const { info } = this;
     const k = this.k;
     const t = k * info.dt;
@@ -187,7 +190,16 @@ export class Sim {
     if (this.events.length > 500) this.events.shift();
   }
 
-  setSetpoint(v) {
+  /** New setpoint. The agent was trained with setpoint changes that land in the middle of its
+   *  move (the second sample after a decision); a change landing on a decision sample can give a
+   *  very different response (CS3: 152 % instead of 25 % overshoot). So by default the change waits
+   *  for that phase: at most actionRepeat - 1 samples. {immediate: true} applies it now. */
+  setSetpoint(v, { immediate = false } = {}) {
+    if (!immediate && this.main.untilDecision !== 1 % this.info.actionRepeat) {
+      this.pendingSetpoint = v;
+      return;
+    }
+    this.pendingSetpoint = null;
     const step = v - this.setpoint;
     this.setpoint = v;
     for (const l of this.lanes()) l.metrics.begin('setpoint', this.k, this.t, v, step);
@@ -202,6 +214,14 @@ export class Sim {
     for (const l of this.lanes()) l.plant.kick(amount);
     this.disturbanceSegment();
     this.event('kick', amount);
+  }
+
+  /** Pendulum only: a tap on the pole, its tilt rate jumps by `amount` deg/s. */
+  tap(amount = this.info.disturbances.tap) {
+    if (!this.main.plant.tap) throw new Error(`${this.info.id} has no tap (pendulum only)`);
+    for (const l of this.lanes()) l.plant.tap(amount);
+    this.disturbanceSegment();
+    this.event('tap', amount);
   }
 
   impulse(amount = this.info.disturbances.impulse, seconds) {
@@ -222,6 +242,7 @@ export class Sim {
     if (typeof type === 'number') return this.kick(type); // disturb(amount) = kick
     if (type === 'kick') return this.kick(amount);
     if (type === 'impulse') return this.impulse(amount);
+    if (type === 'tap') return this.tap(amount);
     if (type === 'load') return this.setLoad(amount ?? this.info.disturbances.load);
     throw new Error(`unknown disturbance "${type}"`);
   }
@@ -274,6 +295,8 @@ export class Sim {
   /** Back to rest at t = 0. Keeps params, noise, controller and the setpoint (so a reset with
    *  setpoint 1 replays the step test); pass {setpoint: 0} to start level. */
   reset(opts = {}) {
+    if (this.pendingSetpoint != null) this.setpoint = this.pendingSetpoint;
+    this.pendingSetpoint = null;
     if (opts.setpoint !== undefined) this.setpoint = opts.setpoint;
     this.k = 0;
     this.acc = 0;
