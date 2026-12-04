@@ -41,7 +41,7 @@ RL-based PID tuning has been applied to mobile robots [4], [5], to process contr
 **The idea in one line:** a PID controller looks at the error (setpoint minus output) and pushes the process in proportion to three things: how big the error is now, how much error has built up over time, and how fast the output is changing [1].
 
 - **P, proportional.** Push harder the bigger the error is. On its own it usually leaves a small permanent error.
-- **We, integral.** Keep adding up the error over time and push with that sum. This removes the permanent error, but too much of it causes overshoot and oscillation.
+- **I, integral.** Keep adding up the error over time and push with that sum. This removes the permanent error, but too much of it causes overshoot and oscillation.
 - **D, derivative.** Look at how fast the output is moving and brake against it. It damps the response.
 
 In the form used throughout this project, with setpoint *r*, output *y* and error *e = r − y*:

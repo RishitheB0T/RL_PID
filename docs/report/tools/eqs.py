@@ -7,7 +7,7 @@ DPI = 300
 os.makedirs("build_md/eq", exist_ok=True)
 def tex_fix(t):
     t = re.sub(r"\\text\{([^}]*)\}", lambda m: r"\mathrm{"+m.group(1).strip().replace(" ", r"\ ")+"}", t)
-    for a,b in [(r"\text{",r"\mathrm{"),(r"\tfrac",r"\frac"),(r"\dfrac",r"\frac"),
+    for a,b in [(r"\text{",r"\mathrm{"),(r"\tfrac",r"\frac"),(r"\dfrac",r"\frac"),(r"\frac",r"\dfrac"),
                 (r"\Longleftrightarrow",r"\Leftrightarrow"),(r"\;",r"\ ")]:
         t = t.replace(a,b)
     return t
@@ -17,7 +17,7 @@ def render(tex, path):
     fig.savefig(path, dpi=DPI, bbox_inches="tight", pad_inches=0.04, facecolor="white")
     plt.close(fig)
 for f in sorted(glob.glob("[01]*.md")):
-    s = open(f).read()
+    s = open(f, encoding="utf-8").read()
     def rep(m):
         tex = m.group(1).strip()
         h = hashlib.md5(tex.encode()).hexdigest()[:10]
@@ -25,7 +25,7 @@ for f in sorted(glob.glob("[01]*.md")):
         render(tex, p)
         from PIL import Image
         w,_ = Image.open(p).size
-        return f"![]({p[len('build_md/'):]}){{width={w/DPI*0.82:.2f}in}}\\ "
+        return f"![]({p[len('build_md/'):]}){{width={w/DPI*0.95:.2f}in}}\\ "
     s = re.sub(r"\$\$(.+?)\$\$", rep, s, flags=re.S)
-    open("build_md/"+f,"w").write(s)
+    open("build_md/"+f,"w",encoding="utf-8").write(s)
 print("ok")

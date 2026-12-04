@@ -153,21 +153,3 @@ All code is in the project repository. Each command is run from the project fold
 | STM32CubeF4 | 1.28.3 |
 
 : Software versions
-
-# Appendix C: Training summary of the CS1 versions {.unnumbered}
-
-Every run trained for 500,000 steps; a full training episode is 300 moves.
-
-| Version | Final average episode length (seed 0 / 1 / 2) | Training time per run |
-|---|---|---|
-| paper | 300 / 300 / 300 | 444 / 486 / 478 s |
-| improved | 300 / 300 / **4.9** | 503 / 531 / 491 s |
-| improved_v2 | 300 / 300 / 300 | 510 / 553 / 758 s |
-| improved_v3 | 300 / 300 / 300 | 625 / 631 / 633 s |
-| improved_v4 | 300 (1 seed) | 402 s |
-| improved_v4n | 300 / 300 / 300 | 401 / 398 / 394 s |
-| improved_v4n2 | 300 / 300 / 300 | 495 / 542 / 1330 s |
-
-: Training summary of the CS1 versions
-
-An average episode length of 4.9 moves (improved, seed 2) is the signature of an agent that crashes on purpose. The improved_v6b runs (1,000,000 steps) took 70–85 minutes each with eight runs in parallel on an 8-core PC.

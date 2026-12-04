@@ -5,7 +5,7 @@ To demonstrate the project to a general audience, we built a browser-based showc
 
 **The principle:** the browser runs the same mathematics as the Python project, with the same trained networks, and a script proves that the numbers match Python to about one part in a million. The pictures only draw the output; they never change it.
 
-![The showcase: the pendulum agent (cyan) against the best fixed 2-DOF PID (orange), with the plots of the output, the control input, the gains in use and the live scoreboard.](figures/pendulum_v7b.png){width=62%}
+![The showcase: the pendulum agent (cyan) against the best fixed 2-DOF PID (orange), with the plots of the output, the control input, the gains in use and the live scoreboard.](figures/pendulum_v7b.png){width=95%}
 
 ### Architecture
 
@@ -49,20 +49,11 @@ The agent picks new gains every two samples. In training and in the Python step 
 - **Lock-step:** both controllers get identical setpoints, kicks, parameter changes and even the same noise samples (the noise generator is seeded). Any difference on screen comes from the controller, not from luck.
 - **Scores** are computed per segment from the last setpoint change or disturbance, with the same definitions as the Python code, using the true output.
 
-### Visual design choices
+### Visual design
 
-| Process | Picture | Why |
-|---|---|---|
-| CS1 | ball held by an electromagnet | Magnetic levitation is the textbook unstable process. It is labelled as an analogy: a real maglev is second order. |
-| CS2 | the same, plus a long cable | Makes the dead time visible: each pulse on the cable is a control input still in the delay queue. |
-| CS3 | reactor and thermometer | A runaway exothermic reaction is the classic unstable process in chemical engineering; labelled as an analogy. |
-| Pendulum | cart and pole | The real system, drawn to scale from the simulated state; the camera follows the cart. |
+Each process is drawn as a picture an audience can relate to: CS1 as a ball held by an electromagnet, CS2 as the same with a long cable on which each pulse is a control input still waiting in the dead-time queue, CS3 as a reactor that can run away, and the pendulum as the real cart and pole drawn to scale. The first three are labelled as analogies. Each signal always has the same colour (RL agent cyan, fixed PID orange, setpoint white dashed), and a **Physics** window shows the equations of the current process filled in with live values.
 
-: Visual design choices of the showcase
-
-Each signal always has the same colour (RL agent cyan, fixed PID orange, setpoint white dashed, control effort purple), and the page itself is neutral grey so that only the data carries colour. A **Physics** window shows the equations of the current process filled in with live values, and a separate page presents the full derivations of Section 4.3.
-
-![CS2 with its dead time drawn as pulses travelling down the cable.](figures/cs2_levitation_delay.png){width=48%}
+![CS2 with its dead time drawn as pulses travelling down the cable.](figures/cs2_levitation_delay.png){width=80%}
 
 ### Controls
 
@@ -74,4 +65,4 @@ The same page can use the STM32 board as its data source instead of the browser 
 
 ### A physics lesson from a live run
 
-During a live run on the board with cart friction switched on and a 5° lean, the RL agent's pole fell at t = 17.3 s. It looked like a bug, but the analysis in Section 4.3.4 showed it is physics: with friction, holding a lean needs a force that grows with the cart's speed, and at 17.3 s it reaches the 10 N limit, after which no controller can hold the pole. The chip and the browser give the same trajectory sample by sample, and the fixed PID falls at almost the same time (without noise 18.8 s for the agent and 18.7 s for the fixed PID; with noise 0.05°, 17.3 s and 17.8 s). Noise only brings the fall forward, because noisy readings make u hit the ±10 N limit more often (about 30 % of samples instead of 10 %).
+During a live run on the board with cart friction switched on and a 5° lean, the RL agent's pole fell at t = 17.3 s. It looked like a bug, but the analysis in Section 4.3.4 showed it is physics: with friction, holding a lean needs a force that grows with the cart's speed, and at 17.3 s it reaches the 10 N limit. The chip and the browser gave the same trajectory sample by sample, and the fixed PID fell at almost the same time (17.8 s).

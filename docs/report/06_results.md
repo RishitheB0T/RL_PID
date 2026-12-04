@@ -53,7 +53,7 @@ The two CS1 seeds that fail (0 and 1) miss only one target: they settle in 1.50 
 
 : Improvement over the earlier best version on each process
 
-![How many times lower each metric is than the 2022 paper's agent (paper's value ÷ our 5-seed average). On the hard process CS3 the settling time, ISE and IAE are 9–10 times lower.](figures/times_better.png){width=80%}
+![How many times lower each metric is than the 2022 paper's agent (paper's value ÷ our 5-seed average). On the hard process CS3 the settling time, ISE and IAE are 9–10 times lower.](figures/times_better.png){width=90%}
 
 ### What the agent actually does
 
@@ -66,7 +66,7 @@ A fixed PID uses the same gains throughout the response. The agent re-chooses th
 
 This is a *gain schedule* within one response, something a fixed PID cannot do. It is the reason the agent can beat the best fixed PID even though that PID was tuned on this very test.
 
-![Gains chosen by the agents during the step test. Bottom row: the gains divided by the fixed PID the agent started from.](figures/gain_schedule.png){width=80%}
+![Gains chosen by the agents during the step test. Bottom row: the gains divided by the fixed PID the agent started from.](figures/gain_schedule.png){width=95%}
 
 ### Robustness: noise and model mismatch
 
@@ -161,7 +161,7 @@ The agent moves the actuator less than the best fixed PID on all three processes
 
 Per seed, the envelope is about as large as the best fixed PID's, and on CS3 clearly larger than the published rule's. Inside the envelope the agent is better: among the cells where both work, its ISE is lower than the best fixed PID's in 81 of 81 (CS1), 26 of 27 (CS2) and 54 of 63 (CS3) cells, **161 of 171 in total**, and lower than the best rule's in 64 of 81, 18 of 28 and 36 of 54.
 
-![Operating envelope: where each controller works on a 9 × 9 grid of process changes.](figures/operating_envelope.png){width=60%}
+![Operating envelope: where each controller works on a 9 × 9 grid of process changes.](figures/operating_envelope.png){width=78%}
 
 **Monte Carlo.** 200 random processes, with every parameter changed by up to ±20 % (CS2 dead time 0.3, 0.4 or 0.5 s) and sensor noise 0.01.
 

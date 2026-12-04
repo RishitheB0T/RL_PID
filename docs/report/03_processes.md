@@ -11,11 +11,11 @@ The project has two phases: design in simulation (Phase I), then edge deployment
 
 The PID computes the control input u from the error (setpoint minus output). Every two samples (0.2 s for CS1 and CS2) the RL agent looks at the setpoint and the last two outputs and picks three sliders, which become the gains Kp, τi and τd; the PID then uses those gains until the agent chooses again.
 
-![Control loop with the RL agent](figures/control_loop.png){width=75%}
+![Control loop with the RL agent](figures/control_loop.png){width=92%}
 
 The agent learns by trial and error [9], using PPO [10] from the Stable-Baselines3 library [11]. The simulation environment (process, PID and reward) produces states and rewards, which are normalised and passed to the PPO agent; the agent's actor selects the gains and its critic estimates the future reward. After every 2,048 agent steps the network is updated in 10 passes with clipped policy updates. The network is small: 4,611 numbers.
 
-![Training loop of the agent](figures/training_loop.png){width=75%}
+![Training loop of the agent](figures/training_loop.png){width=92%}
 
 ## Test processes and their models
 
@@ -245,16 +245,7 @@ Lower is better for all four. One detail matters when reading the numbers: the f
 
 ## Software and tooling
 
-| Item | Choice | Reason |
-|---|---|---|
-| Language | Python 3.14 (numpy, gymnasium, Stable-Baselines3, matplotlib) | Standard RL stack, same as the authors |
-| Structure | `core/` (PID, environment, versions, tools, rules, validation), `cases/` (one file per process), one script per experiment | Each process is one file; each reward version is one line in one table (`core/versions.py`), so every version can be re-run exactly |
-| Results | every script writes its table to `results/*.txt` and its plot to `results/*.png` | Every number in this report can be traced to a file |
-| Automatic tests | 35 unit tests in `tests/` | Checks measured results, models, tuning rules, the validation logic, and that C = Python |
-| Embedded | C (no operating system), arm-none-eabi-gcc 13.3, STM32CubeF4 1.28.3 | Standard toolchain for the STM32F4 |
-| Showcase | plain JavaScript and HTML canvas, no libraries | Every line can be read and explained; runs offline in any browser |
-
-: Software and tooling
+The project is written in Python 3.14 with numpy, gymnasium, Stable-Baselines3 and matplotlib, the same stack as the authors. The code is split into `core/` (PID, environment, versions, tuning rules, validation) and `cases/` (one file per process), and every reward version is one line in `core/versions.py`, so any version can be re-trained exactly. Every experiment script writes its table to `results/*.txt` and its plot to `results/*.png`, so each number in this report can be traced to a file, and 35 automatic unit tests check the models, the measured results and the C/Python agreement. The firmware is plain C (no operating system) built with arm-none-eabi-gcc 13.3 and STM32CubeF4 1.28.3, and the showcase is plain JavaScript on an HTML canvas with no libraries. Exact versions are listed in Appendix B.
 
 ## Differences between the paper and the authors' code
 

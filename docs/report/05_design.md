@@ -16,7 +16,7 @@ This section follows the project in the order the work was done: for each step, 
 
 ### Step 1: reproducing the paper (version "paper")
 
-**What we did.** we trained the agent with the authors' reward (−min(0.01·e², 5) plus the in-band bonus), their crash penalty of −20, their gain ranges (Kp 0–20, τi 0–2, τd 0–2) and 500,000 steps, for three seeds.
+**What we did.** We trained the agent with the authors' reward (−min(0.01·e², 5) plus the in-band bonus), their crash penalty of −20, their gain ranges (Kp 0–20, τi 0–2, τd 0–2) and 500,000 steps, for three seeds.
 
 **Result (3-seed average): 55.4 % overshoot, 2.23 s settling, ISE 0.143, IAE 0.291**, against the authors' 57.8 % / 1.70 s / 0.142 / 0.266. The trained agents behave like the authors' agent: they choose a high Kp and produce a large first-sample spike in u. The reproduction was considered successful, and it gave a baseline trained under identical conditions to every later version.
 
@@ -74,7 +74,7 @@ This section follows the project in the order the work was done: for each step, 
 
 **Lesson.** The gain range is part of the problem definition. An agent will push against a limit if the reward prefers that direction, so the limits must surround the region where good controllers actually exist.
 
-![All CS1 agents on the step test: the reproduction ("paper"), each improved version, and the final improved_v4n2 agents.](figures/cs1_all_agents.png){width=75%}
+![All CS1 agents on the step test: the reproduction ("paper"), each improved version, and the final improved_v4n2 agents.](figures/cs1_all_agents.png){width=85%}
 
 ### Step 3: the second process, and why the CS1 versions failed
 

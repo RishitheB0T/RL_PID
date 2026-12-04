@@ -49,17 +49,7 @@ The agents used are each process's seed with the best *validation* score, not th
 
 ### Stage 2: the board as an edge controller (hardware in the loop)
 
-**Idea.** In industry the controller is a separate box next to the plant. To imitate this, a `pc` build mode keeps only the agent and the PID on the board, while the process runs on the PC (`pc_plant.py`). Every sample the PC sends the setpoint and the measured output over a serial line as one text line, and the board answers with the control input and the gains it chose.
-
-| PC sends | Board answers |
-|---|---|
-| `we` | agent name, sample time, limits, action repeat |
-| `Z <y0>` | `Z OK` (reset) |
-| `S <r> <y>` | `U <u> <Kp> <tau_i> <tau_d> <cycles>` |
-
-: Hardware-in-the-loop protocol (one text line per message)
-
-**Decision: a text protocol.** It can be typed by hand in a serial terminal, which makes debugging easy, and its speed (115200 baud) is far more than one line per 0.1 s needs.
+**Idea.** In industry the controller is a separate box next to the plant. To imitate this, a `pc` build mode keeps only the agent and the PID on the board, while the process runs on the PC (`pc_plant.py`). Every sample the PC sends the setpoint and the measured output over a serial line as one short text line (115200 baud), and the board answers with the control input and the gains it chose. A text protocol was chosen because it can be typed by hand in a serial terminal, which makes debugging easy.
 
 **Tested without a board:** the board's controller code and protocol were compiled on the PC and driven through the same protocol (`pc_plant.py --sim`). The step tests gave exactly the Python numbers for all three processes. In this mode the firmware is 51,180 bytes of code.
 
@@ -75,7 +65,7 @@ The agents used are each process's seed with the best *validation* score, not th
 
 : Single-agent results read from the chip over the debug cable
 
-![Live loop on the STM32, read from the chip's RAM over the debug cable: setpoint, output and control input of the live loop on the chip (CS1 agent).](figures/stm32_live_loop.png){width=55%}
+![Live loop on the STM32, read from the chip's RAM over the debug cable: setpoint, output and control input of the live loop on the chip (CS1 agent).](figures/stm32_live_loop.png){width=70%}
 
 This experience led directly to the design of Stage 3: if the debug cable can read and write RAM while the program runs, it can carry the whole live interface.
 
@@ -138,14 +128,6 @@ On the real STM32F407G-DISC1, at start-up the chip runs the step test of every a
 
 The firmware was afterwards updated with the final pendulum agent (improved_v7b, with the setpoint weight b) and run again on the real board. Its on-chip step test gives Python's 0.0 % overshoot and 0.32 s settling (ISE 1.812), against 4.8 % for the fixed 2-DOF PID twin, as shown in the figure below.
 
-![The live page driving the real board: the pendulum agent and its fixed 2-DOF twin, the gains in use and the on-chip step test.](figures/board_v7b.png){width=62%}
+![The live page driving the real board: the pendulum agent and its fixed 2-DOF twin, the gains in use and the on-chip step test.](figures/board_v7b.png){width=95%}
 
-| LED / button | Meaning |
-|---|---|
-| Green | toggles with every sample of the active process |
-| Orange | start-up step tests running; afterwards a short flash per command from the PC |
-| Red | the active process ran away |
-| Blue | the active process is inside its 2 % band |
-| Blue USER button | next process (works without the PC too) |
-
-: Board LEDs and button
+The board's four LEDs show the state without a PC (green: a sample of the active process; orange: start-up tests or a command from the PC; red: the active process ran away; blue: inside the 2 % band), and the blue USER button switches to the next process.
