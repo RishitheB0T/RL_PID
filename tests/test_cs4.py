@@ -61,6 +61,13 @@ class TestCaseStudy4(unittest.TestCase):
         self.assertTrue(completed(env))
         np.testing.assert_allclose(score(env), [15.9, 0.44, 1.816, 0.600], atol=0.06)
 
+    def test_v7b_starts_at_2dof_pid(self):
+        """improved_v7b: sliders (0, 0, 0, 2*b0 - 1), the untrained agent's output, give the best fixed 2-DOF PID."""
+        from core.versions import VERSIONS, gain_ranges
+        Kp, tau_i, tau_d, b0 = CS4.ANCHOR_2DOF
+        gains = VERSIONS["improved_v7b"].to_gains([0, 0, 0, 2 * b0 - 1], gain_ranges("improved_v7b", CS4))
+        np.testing.assert_allclose(gains, CS4.ANCHOR_2DOF, atol=1e-12)
+
 
 if __name__ == "__main__":
     unittest.main()

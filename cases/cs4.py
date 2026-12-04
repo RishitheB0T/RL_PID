@@ -65,6 +65,9 @@ GRID = dict(Kp=np.linspace(0.0, 8.0, 41), tau_i=np.linspace(0.1, 4.1, 41),
 # Slider 0 = exactly this PID; Kp can go to 1/2..2x, tau_i to 1/3..3x, tau_d by +-ANCHOR_TD_SPAN.
 ANCHOR_PID = (8.0, 0.1, 0.08)
 ANCHOR_TD_SPAN = 0.08
+# improved_v7b: anchored on the best fixed 2-DOF PID from grid_search.py instead: (Kp, tau_i, tau_d, b).
+# An agent that also chooses the setpoint weight b starts from the best fixed controller of the same form.
+ANCHOR_2DOF = (8.0, 3.1, 0.06, 0.95)
 
 # ===== Reference controllers =====
 CLASSICAL = []            # the published rules of core/tuning_rules.py are for first-order processes only

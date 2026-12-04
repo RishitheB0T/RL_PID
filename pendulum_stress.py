@@ -2,8 +2,9 @@
 # ---------------------------------------------------------------
 # Usage:   .\run pendulum_stress.py          (a few minutes)
 #
-# Compares the best fixed PID (tuned on the nominal pendulum), the improved_v6b agents (trained on
-# the nominal pendulum) and the improved_v6r agents (trained on randomly changed pendulums).
+# Compares the best fixed PID and the best fixed 2-DOF PID (with setpoint weight b; both tuned on the
+# nominal pendulum) with the improved_v6b agents (trained on the nominal pendulum), the improved_v6r
+# agents (trained on randomly changed pendulums) and the improved_v7 agents (v6r + setpoint weight b).
 #
 # 1. ENVELOPE: a 7 x 7 grid of pole half-length 0.3 .. 0.75 m x cart mass 0.6 .. 2.0 kg (7 values each, incl. the nominal 0.5 m, 1.0 kg) (pole mass
 #    0.1 kg), step test 0 -> 5 degrees in every cell. RL cell = mean ISE of its 5 seeds.
@@ -28,8 +29,10 @@ N_DRAWS = 200
 show = Printer()
 
 g = load_fixed_gains("cs4")["best_fixed_pid"]
-groups = {"Best fixed PID": [fixed(g["Kp"], g["tau_i"], g["tau_d"])]}
-for version in ("improved_v6b", "improved_v6r"):
+g2 = load_fixed_gains("cs4")["best_fixed_2dof"]
+groups = {"Best fixed PID": [fixed(g["Kp"], g["tau_i"], g["tau_d"])],
+          "Best fixed 2-DOF PID": [fixed(g2["Kp"], g2["tau_i"], g2["tau_d"], g2["b"])]}
+for version in ("improved_v6b", "improved_v6r", "improved_v7", "improved_v7b"):
     agents = [load_agent(case, n) for n, _ in find_agents("cs4") if version_of(n) == version]
     if agents:
         groups[f"RL {version}"] = agents
