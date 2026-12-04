@@ -85,7 +85,7 @@ h1, h2, h3 { margin: 0; font-weight: 700; letter-spacing: -0.01em; }
 .layout { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; padding: 16px 22px 8px; }
 .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
 .stage-col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
-.plots-col { display: grid; grid-template-rows: 1.45fr .9fr 1.15fr auto; gap: 12px; min-width: 0; min-height: calc(100vh - 140px); }
+.plots-col { display: grid; grid-template-rows: 1.3fr .8fr 1.45fr auto; gap: 12px; min-width: 0; min-height: calc(100vh - 140px); }
 
 .stage-panel { padding: 16px 18px 12px; }
 .stage-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; margin-bottom: 10px; }
@@ -218,3 +218,42 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line-st
 
 .presets { grid-column: 1 / -1; font-family: var(--sans); }
 .presets .chip { font-family: var(--sans); }
+
+/* ---------- process physics panel ---------- */
+.phys-panel { padding: 14px 18px; }
+.phys-io { font-size: 13px; color: var(--muted); display: grid; gap: 2px; margin: 2px 4px 6px; }
+.phys-io b { color: var(--text); font-weight: 600; }
+.phys-eq { font-family: var(--mono); font-size: 12px; line-height: 1.6; color: var(--text); background: var(--bg2); border: 1px solid var(--line); border-radius: var(--radius); padding: 8px 10px; margin: 6px 0 8px; white-space: pre-wrap; }
+.phys-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 20px; }
+.phys-kv { width: 100%; border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.phys-kv td { padding: 2px 4px; border-bottom: 1px solid var(--line); color: var(--muted); }
+.phys-kv td:nth-child(2) { color: var(--text); text-align: right; font-family: var(--mono); font-size: 12px; }
+.phys-kv td:nth-child(3) { color: var(--dim); white-space: nowrap; }
+.phys-kv tr.warn td { color: var(--bad); }
+.chart-legend { margin: 0 4px 4px; }
+.chart-head h2 .muted { font-weight: 400; }
+@media (max-width: 1100px) { .phys-grid { grid-template-columns: 1fr; } }
+a.btn { color: inherit; text-decoration: none; display: inline-flex; align-items: center; }
+
+/* ---------- physics modal, board mode ---------- */
+.phys-h { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin: 6px 4px 4px; }
+.phys-h .muted { text-transform: none; letter-spacing: 0; font-weight: 400; }
+.badge-board { color: var(--muted); border: 1px solid var(--line-strong); }
+.badge-board.ok { color: #8fd19e; border-color: rgba(143, 209, 158, .45); }
+.badge-board.bad { color: var(--bad); border-color: rgba(255, 92, 122, .5); }
+.alert { margin: 10px 2px 0; padding: 8px 12px; font-size: 13px; color: var(--text); border: 1px solid rgba(255, 92, 122, .5); border-left: 3px solid var(--bad); border-radius: var(--radius); background: rgba(255, 92, 122, .06); }
+.alert b { color: var(--bad); font-weight: 600; }
+.seg + .seg, .board-only .seg { margin-bottom: 8px; }
+/* the plots stay in view while the controls on the left are scrolled */
+@media (min-width: 1201px) {
+  .plots-col { position: sticky; top: 12px; align-self: start; height: calc(100vh - 140px); min-height: 520px; }
+  #stage { height: clamp(240px, 40vh, 470px); }
+  .chart-panel { overflow: hidden; }
+  .chart-box { min-height: 60px; }
+  .chart-panel.tall .chart-box { min-height: 110px; }
+}
+/* ---------- gains panel: both controllers' gains ---------- */
+.lg.gsolid::before { border-image: linear-gradient(90deg, var(--kp) 0 33%, var(--ki) 33% 66%, var(--kd) 66%) 1; border-top-width: 2.5px; }
+.gain-vals { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 0 4px 4px; font-family: var(--mono); font-size: 12px; color: var(--muted); }
+.gain-vals .gk { color: var(--text); font-family: var(--sans); }
+.gain-vals b { font-weight: 500; }

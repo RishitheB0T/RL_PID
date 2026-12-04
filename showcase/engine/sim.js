@@ -146,7 +146,7 @@ export class Sim {
     if (this.twin) {
       if (!this.twin.ranAway) this.twin.sample(k, r, noise, load);
       const tl = this.twin.last;
-      twin = tl && { y: tl.y, u: tl.u, Kp: this.twin.g.Kp, Ki: this.twin.g.Ki, Kd: this.twin.g.Kd,
+      twin = tl && { y: tl.y, u: tl.u, Kp: this.twin.g.Kp, Ki: this.twin.g.Ki, Kd: this.twin.g.Kd, b: this.twin.g.b,
         ranAway: this.twin.ranAway, state: tl.state };
     }
     const g = this.main.g;
@@ -314,7 +314,11 @@ export class Sim {
     this.main = new Lane(this, ctrl);
     this.twin = compare ? new Lane(this, this.other(ctrl)) : null;
     if (this.setpoint !== 0) {
-      for (const l of this.lanes()) l.metrics.begin('setpoint', 0, 0, this.setpoint, this.setpoint);
+      // replay the step test exactly (runStepTest): one sample at rest with setpoint 0, then the step
+      const sp = this.setpoint;
+      this.setpoint = 0;
+      this.step();
+      this.setSetpoint(sp, { immediate: true });
     }
   }
 

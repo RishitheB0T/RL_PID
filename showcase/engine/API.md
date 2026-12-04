@@ -124,7 +124,7 @@ After a run-away (`|y| > yLimit`, or the pendulum falls) the sim stops advancing
 | `sim.setController('rl' \| 'fixed')` | swap the controller live (the twin takes the other one) |
 | `sim.setFixedGains({Kp, tau_i, tau_d})` | change the fixed PID used by `'fixed'` |
 | `sim.setCompare(bool)` | twin on/off (turning on starts it from the main sim's current state) |
-| `sim.reset()` | back to rest at t = 0, history and metrics cleared. Keeps params, noise, controller. |
+| `sim.reset()` | back to rest at t = 0, history and metrics cleared. Keeps params, noise, controller and setpoint; with a non-zero setpoint it replays the step test (one sample at rest, then the step at t = dt). |
 
 Disturbances (`kick`, `impulse`, `load`) and setpoint changes are logged as events.
 
@@ -207,3 +207,24 @@ showcase/engine/verify.mjs      node script: compares against Python reference t
 showcase/models/<id>.json       trained agents (format: showcase/models/README.md)
 showcase/models/ref/<id>.json   Python reference traces used by verify.mjs
 ```
+
+---
+
+## 6. Live hardware: `connectHardware(options)` → `Promise<Showcase-like>`
+
+The same four processes and agents running on the STM32 board (`stm32/multi`), reached through
+`stm32/multi/bridge/bridge.py`. The returned object has the `Showcase` API (`sims`, `active`,
+`activeId`, `switchTo`, `speed`, `paused`, `runAll`, `tick`, `failed`) and each sim the `Sim` API,
+so a page can offer "simulated in the browser" and "live on the STM32" with one code path:
+
+```js
+import { createShowcase, connectHardware } from './engine/index.js';
+const show = live ? await connectHardware({ url: 'ws://localhost:8765' }) : await createShowcase();
+```
+
+Differences: the board keeps the clock (`step`, `stepN`, `advance` do nothing; `tick()` returns the
+samples that arrived since the last call); setters return a Promise (the sample index the change
+took effect at); `sim.metrics` is computed on the chip; `sim.board` holds what the chip reports
+(`agent`, `stepTest.rl/fixed` run on the chip at start-up, `expected` from Python, `policyUs`);
+`show.status` has the board's CPU load and timing; `show.on('status'|'error'|'close'|'event', fn)`.
+Example page: `showcase/index.html?board` (`showcase/ui/app.js` in board mode; `showcase/live/` redirects there).

@@ -30,7 +30,8 @@ export class StripChart {
   draw(cols, tNow, events = []) {
     const ctx = this.ctx, W = this.w, H = this.h, lanes = this.opts.lanes;
     ctx.clearRect(0, 0, W, H);
-    const padL = 44, padR = 8, padT = 6, padB = 18, gap = 10;
+    const titled = lanes.some((l) => l.yTitle);
+    const padL = titled ? 58 : 44, padR = 8, padT = 6, padB = 18, gap = 10;
     const laneH = (H - padT - padB - gap * (lanes.length - 1)) / lanes.length;
     const t1 = Math.max(tNow, this.window), t0 = t1 - this.window;
     const X = (t) => padL + (t - t0) / (t1 - t0) * (W - padL - padR);
@@ -70,6 +71,12 @@ export class StripChart {
         ctx.strokeStyle = Math.abs(tv) < 1e-12 ? 'rgba(236,235,231,0.16)' : grid;
         ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
         if (Math.abs(y - lastLabelY) >= 12 && y > top + 4 && y < bot - 2) { ctx.fillStyle = axis; ctx.fillText(fmtTick(tv), padL - 6, y); lastLabelY = y; }
+      }
+      if (lane.yTitle) {                       // axis title with units, written up the left edge
+        ctx.save(); ctx.translate(9, top + laneH / 2); ctx.rotate(-Math.PI / 2);
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = axis;
+        ctx.font = '10px "IBM Plex Sans", sans-serif'; ctx.fillText(lane.yTitle, 0, 0); ctx.restore();
+        ctx.font = '10px "IBM Plex Mono", monospace';
       }
       if (lane.label) {
         ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.font = '600 10px "IBM Plex Sans", sans-serif';
@@ -129,10 +136,10 @@ export class StripChart {
     // ---- time axis ----
     ctx.fillStyle = axis; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
     for (const tv of niceTicks(t0, t1, Math.max(3, Math.round(W / 90)))) {
-      if (tv < t0 || tv > t1 || X(tv) > W - padR - 34) continue;
+      if (tv < t0 || tv > t1 || X(tv) > W - padR - 62) continue;
       ctx.fillText(fmtTick(tv), X(tv), H - 4);
     }
-    ctx.textAlign = 'right'; ctx.fillText(this.unit, W - padR, H - 4);
+    ctx.textAlign = 'right'; ctx.fillText(`time (${this.unit})`, W - padR, H - 4);
   }
 }
 

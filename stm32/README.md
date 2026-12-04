@@ -9,6 +9,8 @@ The process is simulated on the chip, or a real process is connected through the
 (the edge-controller setup, Section 6) the process runs on the PC and the board only receives the
 measured output and sends back the control input.
 
+**All four agents on one board, switched live from the browser:** see [multi/README.md](multi/README.md).
+
 ## Files
 
 | File | What it does |

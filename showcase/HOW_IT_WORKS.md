@@ -91,6 +91,113 @@ Here `φ` is the tilt, `w` the tilt rate and `v` the cart speed.
 - **The setpoint is a lean angle.** 0° means balance upright. Holding a lean makes the cart keep
   accelerating, like a Segway.
 
+### What is controlled, and by what
+
+| Process | Controlled variable y | Manipulated variable u | Limit | Sample time | Agent decides every |
+|---|---|---|---|---|---|
+| CS1 | normalised output y | actuator command | ±100 | 0.1 s | 0.2 s |
+| CS2 | normalised output y | actuator command, reaches the process 0.4 s later | ±100 | 0.1 s | 0.2 s |
+| CS3 | normalised output y | actuator command | ±100 | 1 min | 2 min |
+| Pendulum | pole tilt φ (degrees, + = right) | PID output u in N; cart force F = −u | ±10 N | 0.02 s | 0.04 s |
+
+Both pages (the live board page is the showcase page with the board as its data source) show this
+in a **Physics** window (button or key P, so the main view stays clean), with the equations filled in with the current
+parameter values and the live state (for the pendulum: tilt, tilt rate, cart position and speed,
+force on the cart, friction force, and the force needed to hold the lean). The full derivations
+below are also a page of their own: `showcase/how/` (linked from the **Physics** window, key P, on both the showcase
+and the live board page).
+
+---
+
+## 2a. The derivations in detail
+
+### Exact discretisation of a first-order process (CS1 to CS3)
+
+```
+dy/dt = a·y(t) + K·u(t − θ)            ⇔   G(s) = K·e^(−θs)/(s − a)
+```
+
+With u held constant over a sample (zero-order hold), solve over one sample of length T with the
+integrating factor e^(−a·t):
+
+```
+y((k+1)T) = e^(aT)·y(kT) + ∫₀ᵀ e^(a(T−s))·K·u[k] ds
+          = e^(aT)·y(kT) + K·(e^(aT) − 1)/a · u[k]
+⇒  y[k+1] = A·y[k] + B·u[k−d],     A = e^(aT),  B = K(e^(aT) − 1)/a,  d = θ/T
+```
+
+| | A | B | Doubling time ln2/a |
+|---|---|---|---|
+| CS1, CS2 (a = 1/s, K = 1, T = 0.1 s) | 1.10517 | 0.10517 | 0.69 s |
+| CS3 (a = 0.3226/min, c = 0.02467, T = 1 min) | 1.38069 | 0.02912 | 2.15 min |
+
+**Why a controller can hold CS1:** with u = −Kp·y, the closed loop is dy/dt = (a − K·Kp)·y, stable
+when K·Kp > a, i.e. Kp > 1.
+
+**CS2, why the gain window is so narrow.** With P control, L(s) = Kp·e^(−0.4s)/(s − 1). Kp > 1 is
+needed against the unstable pole; the upper limit is where the phase reaches −180° with gain 1:
+
+```
+−0.4ω − (π − atan ω) = −π   ⇔   0.4ω = atan ω   ⇒   ω = 3.16 rad/s
+Kp_max = √(ω² + 1) = 3.3                       ⇒   only 1 < Kp < 3.3 works
+```
+
+**CS3, splitting the authors' transfer function:**
+
+```
+G(s) = (0.77248 s − 0.1727)/(3.1 s − 1) = D + c/(s − a)
+D = 0.77248/3.1 = 0.2492
+c/(s − a) = (−0.1727 + 0.2492)/(3.1 s − 1) = 0.02467/(s − 0.3226)
+```
+
+The authors' simulation leaves out D·u, so this project does the same (like-for-like comparison).
+
+### The cart-pole, derived with Lagrange's equations
+
+x = cart position, φ = tilt from vertical, M = cart mass, m = pole mass, l = half-length,
+b = cart friction, F = force on the cart. The pole is a uniform rod: I = m·l²/3 about its centre.
+
+```
+pole centre:  x_p = x + l·sin φ,   y_p = l·cos φ
+T = ½(M+m)ẋ² + m·l·ẋ·φ̇·cos φ + ½·(4/3)·m·l²·φ̇²
+V = m·g·l·cos φ,     L = T − V
+
+x:  (M+m)ẍ + m·l·φ̈·cos φ − m·l·φ̇²·sin φ = F − b·ẋ           (1)
+φ:  (4/3)·l·φ̈ + ẍ·cos φ − g·sin φ = 0                        (2)
+
+Let T = (F − b·ẋ + m·l·φ̇²·sin φ)/(M+m). From (1): ẍ = T − m·l·φ̈·cos φ/(M+m). Into (2):
+φ̈ = (g·sin φ − T·cos φ) / (l·(4/3 − m·cos²φ/(M+m)))
+ẍ = T − m·l·φ̈·cos φ/(M+m)
+```
+
+These are exactly the three lines in `pendulum.js`, `hw_core.c` and `cases/cs4.py`.
+
+**RK4, one step per sample:** state s = (x, ẋ, φ, φ̇), h = 0.02 s, F held:
+k1 = f(s), k2 = f(s + h/2·k1), k3 = f(s + h/2·k2), k4 = f(s + h·k3), s ← s + h/6·(k1 + 2k2 + 2k3 + k4).
+
+**Why it is unstable.** Linearised around upright (sin φ ≈ φ, cos φ ≈ 1, b = 0):
+
+```
+φ̈ = (g·φ − F/(M+m)) / (l·(4/3 − m/(M+m)))     ⇒  poles ±p,  p = √(g / (l·(4/3 − m/(M+m))))
+nominal: p = √(9.8/0.621) = 3.97 rad/s  → a tilt grows ×e every 0.25 s if nothing acts
+```
+
+**Holding a lean.** With φ̈ = φ̇ = 0, (2) gives ẍ = g·tan φ (0.857 m/s² at 5°), and (1) gives the
+force needed: F = (M+m)·g·tan φ + b·ẋ. Without friction this is constant (0.94 N at 5°). With
+friction it grows with the cart speed and reaches the 10 N limit at
+
+```
+t_fail = (F_max − (M+m)·g·tan φ) / (b·g·tan φ)
+e.g. M = 2 kg, m = 0.15 kg, b = 0.55 N·s/m, φ = 5°:  t_fail = 17.3 s
+```
+
+After that **no controller** can hold the pole. This is exactly what happened in a live run on the
+board (the RL agent fell at t = 17.3 s); it is physics, not a bug: the chip and the browser give
+the same trajectory sample by sample. Both controllers fall: without noise at 18.8 s (RL) and
+18.7 s (fixed PID); with noise 0.05° at 17.3 s and 17.8 s. Noise only brings it forward, because
+noisy readings make u hit the ±10 N limit more often (about 30 % of samples instead of 10 %). To
+demonstrate the pendulum for a long time, keep the lean at 0° or the friction at 0.
+
 ---
 
 ## 3. The PID
@@ -178,6 +285,11 @@ sample: 0.1 s for CS1 and CS2, 0.02 s for the pendulum, 1 min for CS3. Thanks to
 dashboard reproduces the published numbers exactly. **This is a real limitation to mention
 honestly:** a future version should be trained with setpoint changes at random points of the
 cycle.
+
+**Restart (R, or the ↻ button)** replays the step test exactly: one
+sample at rest with setpoint 0, then the step. So right after a restart the scoreboard shows the
+step-test numbers (CS1 15.1 %, CS2 83.2 %, CS3 25.1 %, pendulum 16.2 %). The STM32 firmware does
+the same, with the same setpoint timing, so the board and the browser agree sample by sample.
 
 Disturbances (kicks, load) are **not** delayed. Real disturbances arrive whenever they like, so
 that response is shown exactly as it happens.
@@ -292,8 +404,10 @@ never cuts off a value. Dotted vertical lines mark setpoint changes and disturba
   changes and noise samples.
 - **"Why does the setpoint wait?"** See section 6. It reproduces the conditions the agent was
   tested under, and it is a limitation we found and disclose.
-- **"Could this run on hardware?"** The same network runs on the STM32F407 board: about 0.49 ms
-  per decision at 168 MHz, with results identical to Python (see `stm32/`).
+- **"Could this run on hardware?"** Yes, and it does. All four agents run together on
+  the STM32F407 board: 0.56 to 0.58 ms per decision at 168 MHz, about 25 % CPU, with step tests
+  identical to Python. The live page (`showcase/live`) drives the board over the debug cable (see
+  `stm32/multi/README.md`).
 
 ---
 
