@@ -123,7 +123,9 @@
         <div class="chart-box"><canvas id="chartU"></canvas></div>
       </div>
       <div class="panel chart-panel gains">
-        <div class="chart-head"><h2>PID gains in use <span class="muted">(solid: chosen by the agent every 2 samples · dashed: the fixed PID)</span></h2><span class="chart-val" id="gVal"></span></div>
+        <div class="chart-head"><h2>PID gains in use</h2>
+          <div class="legend-row gain-legend"><span class="lg gsolid" id="gLegMain">RL agent: re-chosen every 2 samples</span><span class="lg fx" id="gLegTwin">best fixed PID: constant</span></div></div>
+        <div class="gain-vals" id="gVal"></div>
         <div class="chart-box"><canvas id="chartG"></canvas></div>
       </div>
       <div class="panel metrics-panel">

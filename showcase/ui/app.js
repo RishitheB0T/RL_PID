@@ -67,10 +67,13 @@ const chartU = new StripChart($('chartU'), { lanes: [{ minSpan: 2, series: [
   { key: 'twinU', color: css('--fx'), width: 1.2, dash: [5, 4] },
   { key: 'u', color: css('--u'), width: 1.8, fill: 'rgba(169,139,255,0.04)', dot: true, step: true },
 ] }] });
+// gains: the agent's (solid, one colour per gain) and the fixed PID's (orange dashed, drawn on top so
+// it stays visible where the two coincide)
+const fxGain = (key) => ({ key, color: css('--fx'), width: 1.8, dash: [7, 5], step: true });
 const chartG = new StripChart($('chartG'), { lanes: [
-  { label: 'Kp', labelColor: css('--kp'), minSpan: 0.5, series: [{ key: 'twinKp', color: 'rgba(255,181,71,0.55)', width: 1, dash: [4, 4], step: true }, { key: 'Kp', color: css('--kp'), width: 1.8, step: true, dot: true }] },
-  { label: 'Ki', labelColor: css('--ki'), minSpan: 0.5, series: [{ key: 'twinKi', color: 'rgba(255,181,71,0.55)', width: 1, dash: [4, 4], step: true }, { key: 'Ki', color: css('--ki'), width: 1.8, step: true, dot: true }] },
-  { label: 'Kd', labelColor: css('--kd'), minSpan: 0.1, series: [{ key: 'twinKd', color: 'rgba(255,181,71,0.55)', width: 1, dash: [4, 4], step: true }, { key: 'Kd', color: css('--kd'), width: 1.8, step: true, dot: true }] },
+  { label: 'Kp', labelColor: css('--kp'), minSpan: 0.5, series: [{ key: 'Kp', color: css('--kp'), width: 2, step: true, dot: true }, fxGain('twinKp')] },
+  { label: 'Ki', labelColor: css('--ki'), minSpan: 0.5, series: [{ key: 'Ki', color: css('--ki'), width: 2, step: true, dot: true }, fxGain('twinKi')] },
+  { label: 'Kd', labelColor: css('--kd'), minSpan: 0.1, series: [{ key: 'Kd', color: css('--kd'), width: 2, step: true, dot: true }, fxGain('twinKd')] },
 ] });
 
 buildTabs(); buildSpeed(); bindControls();
@@ -252,7 +255,9 @@ function buildSpeed() {
     const b = document.createElement('button'); b.textContent = v + '×'; b.dataset.v = v;
     b.onclick = () => setSpeed(v); seg.appendChild(b);
   }
-  setSpeed(1);
+  // on the board, opening the page must not change anything: show the board's speed, send nothing
+  if (BOARD) { S.speed = show.speed; document.querySelectorAll('#speedSeg button').forEach(b => b.classList.toggle('on', +b.dataset.v === S.speed)); }
+  else setSpeed(1);
 }
 function setSpeed(v) { S.speed = v; if (BOARD) show.speed = v; document.querySelectorAll('#speedSeg button').forEach(b => b.classList.toggle('on', +b.dataset.v === v)); }
 function setPaused(p) { if (BOARD) show.paused = p; setPausedUI(p); }
@@ -428,7 +433,15 @@ function renderText(sim) {
     <span class="h"><b>t</b>${s.t.toFixed(sim.info.dt >= 1 ? 0 : 1)} ${sim.info.timeUnit}</span>`;
   $('yVal').innerHTML = `<span class="rl">${s.y.toFixed(3)}</span>${tw ? ` · <span class="fx">${tw.ranAway ? '—' : tw.y.toFixed(3)}</span>` : ''} · r ${fmtNum(s.r)}`;
   $('uVal').innerHTML = `<span class="rl" style="color:var(--u)">${s.u.toFixed(2)}</span>${tw ? ` · <span class="fx">${tw.u.toFixed(2)}</span>` : ''}`;
-  $('gVal').innerHTML = `Kp <span class="rl">${fmtG(s.Kp)}</span> · Ki <span class="rl">${fmtG(s.Ki)}</span> · Kd <span class="rl">${fmtG(s.Kd)}</span>`;
+  // the gains of both controllers, side by side (main = solid lines, twin = orange dashed)
+  const mainName = sim.controller === 'fixed' ? 'fixed' : 'RL', twinName = sim.controller === 'fixed' ? 'RL' : 'fixed';
+  const gU = UNITS[S.active]?.g || ['Kp', 'Ki', 'Kd'];
+  $('gVal').innerHTML = [['Kp', 'kp'], ['Ki', 'ki'], ['Kd', 'kd']].map(([k, c], i) =>
+    `<span class="gv"><span class="gk">${gU[i]}</span> <b style="color:var(--${c})">${fmtG(s[k])}</b> <span class="muted">${mainName}</span>`
+    + (tw ? ` · <b style="color:var(--fx)">${fmtG(tw[k])}</b> <span class="muted">${twinName}</span>` : '') + '</span>').join('');
+  $('gLegMain').textContent = sim.controller === 'fixed' ? 'best fixed PID (in charge)' : 'RL agent: re-chosen every 2 samples';
+  $('gLegTwin').textContent = sim.controller === 'fixed' ? 'RL agent (same conditions)' : 'best fixed PID: constant';
+  $('gLegTwin').hidden = !tw;
   if (!$('physModal').hidden) renderPhysics(sim);
   if (BOARD) renderBoard(sim);
   renderMetrics(sim);
