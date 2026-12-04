@@ -14,7 +14,7 @@
   --fx: #ffb547;          /* the fixed PID */
   --sp: #f4f7ff;          /* the setpoint */
   --u: #a98bff;           /* control effort */
-  --kp: #33e0ff; --ki: #ff6fb5; --kd: #9dff6a;
+  --kp: #33e0ff; --ki: #ff6fb5; --kd: #9dff6a; --bw: #d9d4c7;
   --good: #3dffa8; --bad: #ff5c7a;
   --radius: 6px;
   --mono: "IBM Plex Mono", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;

@@ -128,7 +128,8 @@ Use `cs2` or `cs3` instead of `cs1` for the other case studies.
 Reward versions: `paper`, `improved`, `improved_v2`, `improved_v3`, `improved_v4`,
 `improved_v4n`, `improved_v4n2` (earlier final for CS1), `improved_v5` (gain ranges chosen per
 case study), `improved_v6` (gains anchored on the best fixed PID), **`improved_v6b`** (final, all
-three processes) and `improved_v6c`, and `improved_v6r` (v6b trained on randomly changed processes; CS4). See `core/versions.py`.
+three processes) and `improved_v6c`, `improved_v6r` (v6b trained on randomly changed processes; CS4), `improved_v7` (v6r + setpoint weight b) and
+`improved_v7b` (v7 anchored on the best fixed 2-DOF PID; final for CS4, see showcase/models/CS4_TRAINING_LOG.md). See `core/versions.py`.
 
 ## Running on an STM32F4 (ARM Cortex-M4)
 

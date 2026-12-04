@@ -99,6 +99,7 @@ After a run-away (`|y| > yLimit`, or the pendulum falls) the sim stops advancing
   load: 0,                     // load disturbance acting this sample (sustained + impulse)
   Kp: 10.5, Ki: 9.06, Kd: 0,   // gains in use (Ki = Kp/(tau_i+0.01), Kd = Kp*tau_d)
   tau_i: 1.15, tau_d: 0,
+  b: 1,                        // setpoint weight in the P term, P = Kp*(b*r − y); 1 unless the agent sets it
   decided: true,               // true on samples where the agent picked new gains
   controller: 'rl',            // which controller drove the main sim
   ranAway: false,
@@ -136,7 +137,7 @@ Disturbances (`kick`, `impulse`, `load`) and setpoint changes are logged as even
 | `sim.k`, `sim.t`, `sim.ranAway`, `sim.controller`, `sim.noise`, `sim.load`, `sim.setpoint` | current values |
 | `sim.params` | current plant parameters `{key: value}` |
 | `sim.events` | `[{k, t, type, value}]`, type = `'setpoint'` \| `'kick'` \| `'tap'` \| `'impulse'` \| `'load'` \| `'param'` \| `'noise'` \| `'controller'` (for plot markers) |
-| `sim.series(n?)` | last n samples (default all kept) as columns, oldest first: `{k, t, r, y, ySeen, u, load, Kp, Ki, Kd, tau_i, tau_d, twinY, twinU, twinKp, twinKi, twinKd}`, each a `Float64Array` (twin columns are `NaN` when compare is off; pendulum adds `x, theta`) |
+| `sim.series(n?)` | last n samples (default all kept) as columns, oldest first: `{k, t, r, y, ySeen, u, load, Kp, Ki, Kd, tau_i, tau_d, b, twinY, twinU, twinKp, twinKi, twinKd}`, each a `Float64Array` (twin columns are `NaN` when compare is off; pendulum adds `x, theta`) |
 | `sim.metrics` | see below |
 
 ### Metrics: `sim.metrics`

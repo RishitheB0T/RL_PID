@@ -204,7 +204,7 @@ demonstrate the pendulum for a long time, keep the lean at 0° or the friction a
 
 This is a line-by-line port of `core/pid.py`:
 
-- `P = Kp·(r − y)`
+- `P = Kp·(b·r − y)`. `b` is the **setpoint weight**. It is 1 (a normal PID) for CS1–CS3; the pendulum agent sets it itself (see section 4). A smaller `b` softens the PID's first reaction to a setpoint jump, but it does not change how the PID reacts to disturbances, because a disturbance moves `y`, not `r`.
 - `I` = the running sum of `Ki·e·dt`, kept within the actuator limit. This is anti-windup: it
   stops the integral growing while the actuator is already at its limit.
 - `D = −Kd·(y − y_prev)/dt`. The derivative is taken **on the measurement, not on the error**, so
@@ -225,7 +225,8 @@ decision. **No retraining or approximation is involved.**
    agent's observation in `core/env.py`.
 2. **Input scaling:** `(x − mean)/√(var + 1e-8)`, clipped to ±10, using the saved `VecNormalize`
    statistics.
-3. **Network:** 3 inputs, then 64 tanh units, then 64 tanh units, then 3 outputs. The output used
+3. **Network:** 3 inputs, then 64 tanh units, then 64 tanh units, then 3 outputs (4 for the
+   pendulum: the extra one is the setpoint weight `b`). The output used
    is the action **mean**, which is PPO's deterministic action at test time. It is then clipped
    to −1…+1.
 4. **Sliders to gains (the "anchor" mapping of `improved_v6b`):** slider value 0 gives the best
@@ -233,6 +234,7 @@ decision. **No retraining or approximation is involved.**
    - `Kp = Kp0·2^a1`, so Kp ranges from half to double.
    - `τi = τi0·3^a2`, so τi ranges from a third to three times.
    - `τd = max(0, τd0 + a3·span)`.
+   - Pendulum only: `b = (a4 + 1)/2`, so b ranges from 0 to 1.
 
 The arithmetic is done in 32-bit floats (`Math.fround`), like PyTorch, so the results match to
 rounding.
@@ -251,7 +253,7 @@ a load disturbance and a change to the process parameters.
 | CS1 | below 1e-6 | 15.1 % / 0.9 s / 0.106 |
 | CS2 | 1.4e-8 | 83.2 % / 5.7 s / 1.214 |
 | CS3 | 2.0e-8 | 25.1 % / 7 min / 1.122 |
-| Pendulum | below 1e-6 | 16.2 % / 0.54 s / 1.865 |
+| Pendulum | below 1e-6 | 0.0 % / 0.32 s / 1.812 |
 
 The tiny differences come from float rounding. The metrics agree to all printed digits.
 
@@ -300,6 +302,10 @@ that response is shown exactly as it happens.
   `grid_search.py` for each process, using the same PID structure and the same process. The
   agent's gain mapping is centred on exactly this PID. So the comparison measures one thing only:
   *what is gained by re-tuning the gains live instead of fixing them*.
+  - **For the pendulum, the opponent is the best fixed 2-DOF PID** (Kp 8.0, τi 3.1 s, τd 0.06 s,
+    b 0.95, from the same grid search). The pendulum agent also chooses `b`, so the fair opponent
+    is the best fixed controller that has a `b` too. This is a stronger opponent than a normal
+    fixed PID (4.8 % overshoot instead of 15.9 %).
   - It runs **side by side in lock-step**: the same setpoints, kicks, parameter changes and even
     the *same noise samples* (the noise generator is seeded). Any difference on screen therefore
     comes from the controller, not from luck.
@@ -363,15 +369,20 @@ never cuts off a value. Dotted vertical lines mark setpoint changes and disturba
 
 1. **Timing sensitivity** (section 6): the agent expects setpoint changes at one point of its
    0.2 s decision cycle.
-2. **Pendulum at nominal settings:** RL and the best fixed PID are practically equal (16.2 % vs
-   15.9 % overshoot). The pendulum agent in the showcase (`improved_v6r_seed4`) was trained on
-   pendulums with randomly changed masses and lengths, and its advantage shows when the plant
-   changes. With the cart 50 % heavier, it gets 16.7 % overshoot against 35.2 % for the fixed PID.
-   With a 1.8 kg cart and a 0.7 m half-length, it gets 23.9 % against 56.1 %. Across a whole grid of
-   cart masses and pole lengths it is better in only about half the cells (26 of 49 by ISE), so it is
-   not better everywhere. A fixed PID that handles the setpoint separately (2-DOF) does even better
-   at nominal settings (4.8 %), so the RL gain is about adapting to change, not about beating every
-   fixed design.
+2. **Pendulum: how big the win is depends on the opponent.** The showcase agent is
+   `improved_v7b_seed2`. It took four training rounds; `showcase/models/CS4_TRAINING_LOG.md` lists
+   every change and why.
+   - Against a **normal fixed PID** (b = 1) the 5 agents win clearly: 3.1 % average overshoot instead
+     of 15.9 % on the standard pendulum, and a lower ISE on all 49 pendulums of the cart-mass ×
+     pole-length grid.
+   - Against the **best fixed 2-DOF PID** (the opponent on screen) it is closer. The showcase agent
+     has 0.0 % overshoot against 4.8 %, but the 2-DOF PID settles faster (0.20 s vs 0.32 s) and has a
+     slightly lower ISE (1.733 vs 1.812). On 200 random pendulums the agents halve the typical
+     overshoot (7.4 % vs 14.7 %), and ISE is a tie.
+   - The agent's clearest wins are on heavy carts with long poles. With a 1.8 kg cart and a 0.7 m
+     half-length it gets 14.2 % overshoot against 38.4 %.
+   - **Why ISE cannot improve much:** the cart's motor is limited to 10 N, and every good controller
+     already uses all of it during the step. Tuning cannot beat a physical limit.
 3. **CS2 still overshoots a lot** (83 %), even though that beats the best fixed PID's 123 %. Dead
    time on an unstable process is hard for any PID.
 4. **The pendulum cart drifts**, because only the tilt is controlled. Holding the cart's position
