@@ -35,7 +35,8 @@ export function makePlant(info, params) {
 
 /** fetch and check showcase/models/<id>.json */
 export async function loadModel(id, url) {
-  const href = url || new URL(`../models/${id}.json`, import.meta.url);
+  const file = byId[id]?.caseId || id; // the pendulum's model is cs4.json
+  const href = url || new URL(`../models/${file}.json`, import.meta.url);
   const res = await fetch(href);
   if (!res.ok) throw new Error(`model ${id}: HTTP ${res.status} for ${href}`);
   return checkModel(await res.json(), id);
@@ -77,9 +78,7 @@ class Lane {
     }
     this.untilDecision = (this.untilDecision + 1) % info.actionRepeat;
     const g = this.g;
-    const u = this.plant.control
-      ? this.plant.control(this.pid, r, ySeen, g) // pendulum: its own controller structure
-      : this.pid.control(r, ySeen, g.Kp, g.Ki, g.Kd, g.b);
+    const u = this.pid.control(r, ySeen, g.Kp, g.Ki, g.Kd, g.b);
     this.metrics.add(k, r, y, u);
     this.last = { y, ySeen, u, decided, state: this.plant.state() };
     this.plant.step(u, load);
@@ -105,8 +104,11 @@ class Lane {
 // ----- the simulation -----
 export class Sim {
   constructor(id, model, opts = {}) {
-    this.info = byId[id];
-    if (!this.info) throw new Error(`unknown process "${id}"`);
+    if (!byId[id]) throw new Error(`unknown process "${id}"`);
+    // a copy, completed from the model file where the table leaves blanks (pendulum)
+    this.info = { ...byId[id] };
+    if (!this.info.fixedPid && model?.fixed_pid) this.info.fixedPid = { ...model.fixed_pid };
+    if (!this.info.published && model?.expected) this.info.published = { ...model.expected };
     this.model = model;
     this.opts = { controller: 'rl', compare: true, historySize: 6000, seed: 1, ...opts };
     this.params = defaultParams(this.info);
@@ -203,7 +205,7 @@ export class Sim {
   }
 
   impulse(amount = this.info.disturbances.impulse, seconds) {
-    const sec = seconds ?? (this.info.dt >= 1 ? 5 : 0.5);
+    const sec = seconds ?? this.info.impulseSeconds ?? (this.info.dt >= 1 ? 5 : 0.5);
     this.impulseAmount = amount;
     this.impulseLeft = Math.max(1, Math.round(sec / this.info.dt));
     this.disturbanceSegment();
@@ -312,7 +314,7 @@ export class Sim {
     const vals = { k: s.k, t: s.t, r: s.r, y: s.y, ySeen: s.ySeen, u: s.u, load: s.load, Kp: s.Kp,
       Ki: s.Ki, Kd: s.Kd, tau_i: s.tau_i, tau_d: s.tau_d, twinY: tw ? tw.y : NaN, twinU: tw ? tw.u : NaN,
       twinKp: tw ? tw.Kp : NaN, twinKi: tw ? tw.Ki : NaN, twinKd: tw ? tw.Kd : NaN,
-      x: st ? st.x : NaN, theta: st ? st.theta : NaN };
+      x: st ? st.x : NaN, theta: st ? st.thetaDeg : NaN };
     for (const key of COLUMNS) c[key][i] = vals[key];
     this.head = (i + 1) % this.cap;
     this.count = Math.min(this.count + 1, this.cap);

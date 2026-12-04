@@ -70,31 +70,33 @@ export const PROCESSES = [
     fixedPid: { Kp: 42.5, tau_i: 3.75, tau_d: 0.15 },
     published: { overshoot: 25.1, settling: 7, ise: 1.122, iae: 1.721 },
   },
-  // The pendulum entry is completed by pendulum.js once its model spec lands.
+  // Inverted pendulum on a cart: the model file is models/cs4.json (case cs4 in Python)
   {
     id: 'pendulum',
+    caseId: 'cs4',
     name: 'Inverted pendulum on a cart',
-    tf: 'cart–pole (nonlinear)',
+    tf: 'cart–pole, nonlinear (tilt controlled by one PID)',
     kind: 'pendulum',
     dt: 0.02,
     timeUnit: 's',
-    actionRepeat: 5,
-    uLimit: 20,
-    yLimit: Math.PI / 2,
-    outputLabel: 'Pole angle θ (rad)',
-    controlLabel: 'Cart force F (N)',
-    setpointRange: [-0.2, 0.2],
-    testStep: 0.1,
+    actionRepeat: 2,
+    uLimit: 10,
+    yLimit: 45,
+    outputLabel: 'Pole tilt φ (deg)',
+    controlLabel: 'Controller output u (N, cart force = −u)',
+    setpointRange: [-10, 10],
+    testStep: 5,
     defaultSpeed: 1,
     params: [
       { key: 'mPole', label: 'Pole mass', min: 0.05, max: 0.5, step: 0.01, default: 0.1, unit: 'kg' },
-      { key: 'length', label: 'Pole half-length', min: 0.2, max: 1.0, step: 0.05, default: 0.5, unit: 'm' },
+      { key: 'length', label: 'Pole half-length', min: 0.25, max: 1.0, step: 0.05, default: 0.5, unit: 'm' },
       { key: 'mCart', label: 'Cart mass', min: 0.5, max: 2.0, step: 0.1, default: 1.0, unit: 'kg' },
-      { key: 'friction', label: 'Cart friction', min: 0, max: 1, step: 0.05, default: 0.1, unit: 'N·s/m' },
+      { key: 'friction', label: 'Cart friction', min: 0, max: 1, step: 0.05, default: 0, unit: 'N·s/m' },
     ],
-    disturbances: { kick: 0.05, impulse: 5, load: 1 },
-    fixedPid: null,
-    published: null,
+    disturbances: { kick: 3, impulse: 5, load: 1 },
+    impulseSeconds: 0.1,
+    fixedPid: null, // filled from models/cs4.json (fixed_pid)
+    published: null, // filled from models/cs4.json (expected)
   },
 ];
 

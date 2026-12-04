@@ -7,6 +7,14 @@ agent choosing PID gains live. No build step, no backend: `import` it from a sta
 import { PROCESSES, createSim, createShowcase } from './engine/index.js';
 ```
 
+**The pendulum** (Python case `cs4`, model file `models/cs4.json`): a cart-pole with one PID on
+the pole tilt. Output `y` is the tilt in **degrees** (0 = upright, + = leaning right/+x), the
+setpoint is a lean angle (0 = balance), `u` is the PID output in N and the force on the cart is
+`−u + load`. The cart position is not controlled and can drift for metres: follow it with the
+camera (`sample.state.x`) or wrap the track. Falls (run-away) at |tilt| > 45°. `kick` tilts the
+pole by `amount` degrees; `impulse`/`load` are forces on the cart in N. `info.fixedPid` and
+`info.published` are filled from the model file, so read them from `sim.info`, not `PROCESSES`.
+
 Everything below is plain JavaScript (ES2020). Numbers are SI units of the case study:
 CS1/CS2 in seconds, CS3 in samples (the authors' time unit, `timeUnit: 'min'`), pendulum in seconds.
 
@@ -47,7 +55,7 @@ Plant parameters per process:
 | cs1 | `a` (pole), `K` (gain) |
 | cs2 | `a`, `K`, `delay` (dead time, seconds, rounded to whole samples) |
 | cs3 | `pole` (× the authors' pole), `K` (× the authors' gain) |
-| pendulum | `mPole`, `length`, `mCart`, `friction` (final list follows the pendulum model) |
+| pendulum | `mPole` (kg), `length` (half-length, m), `mCart` (kg), `friction` (N·s/m, default 0) |
 
 ---
 
@@ -95,7 +103,7 @@ After a run-away (`|y| > yLimit`, or the pendulum falls) the sim stops advancing
   controller: 'rl',            // which controller drove the main sim
   ranAway: false,
   twin: { y, u, Kp, Ki, Kd, ranAway } | null,   // the comparison controller (if compare)
-  state: { x, xDot, theta, thetaDot } | undefined // pendulum only, for the cart/pole drawing
+  state: { x, xDot, theta, thetaDot, thetaDeg } | undefined // pendulum only (x m, theta rad), for the drawing
 }
 ```
 

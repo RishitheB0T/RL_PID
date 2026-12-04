@@ -26,13 +26,13 @@ function compareMetrics(label, m, ref) {
   console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${label.padEnd(28)} JS ${js.map((v) => v.toFixed(4)).join(' / ')}  Python ${ref.map((v) => v.toFixed(4)).join(' / ')}`);
 }
 
-for (const id of ['cs1', 'cs2', 'cs3', 'pendulum']) {
-  if (!existsSync(new URL(`../models/ref/${id}.json`, here))) {
-    console.log(`${id}: no reference trace yet, skipped`);
+for (const [id, file] of [['cs1', 'cs1'], ['cs2', 'cs2'], ['cs3', 'cs3'], ['pendulum', 'cs4']]) {
+  if (!existsSync(new URL(`../models/ref/${file}.json`, here))) {
+    console.log(`${id}: no reference trace yet (models/ref/${file}.json), skipped`);
     continue;
   }
-  const model = read(`../models/${id}.json`);
-  const ref = read(`../models/ref/${id}.json`);
+  const model = read(`../models/${file}.json`);
+  const ref = read(`../models/ref/${file}.json`);
   console.log(`${id} (${ref.agent})`);
 
   // 1. the step test, RL agent and best fixed PID
