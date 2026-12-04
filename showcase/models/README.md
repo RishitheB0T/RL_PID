@@ -26,6 +26,8 @@ as the STM32: CS1 `improved_v6b_seed2`, CS2/CS3 `improved_v6b_seed3`).
     "type": "anchor",               // Kp = Kp0 * kp_factor^a0, tau_i = tau_i0 * ti_factor^a1,
     "anchor": [10.5, 1.15, 0.0],    // tau_d = max(0, tau_d0 + a2 * td_span)
     "td_span": 0.05, "kp_factor": 2.0, "ti_factor": 3.0
+    // optional: "b": {"type": "linear", "low": 0, "high": 1}  -> a 4th output sets the setpoint
+    //           weight b = low + (a3 + 1)/2 * (high - low), used as P = Kp*(b*r - y)
   },                                // or {"type": "linear", "low": [..], "high": [..]}
   "pid": { "dt": 0.1, "u_limit": 100, "y_limit": 100, "action_repeat": 2,
            "ki": "Kp/(tau_i+0.01)", "kd": "Kp*tau_d" },

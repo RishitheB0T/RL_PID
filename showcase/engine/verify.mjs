@@ -43,7 +43,11 @@ for (const [id, file] of [['cs1', 'cs1'], ['cs2', 'cs2'], ['cs3', 'cs3'], ['pend
     const { series, metrics } = runStepTest(id, { controller: ctrl, model });
     compare(`step test ${ctrl}: output y`, series.y, ref[key].y, 1e-5);
     compare(`step test ${ctrl}: control u`, series.u.slice(0, -1), ref[key].u.slice(0, -1), 1e-4);
-    if (ctrl === 'rl') compare('step test rl: Kp', series.Kp.filter((_, i) => i % 2 === 0), ref[key].gains.map((g) => g[0]), 1e-4);
+    if (ctrl === 'rl') {
+      const decisions = (col) => series[col].filter((_, i) => i % 2 === 0);
+      compare('step test rl: Kp', decisions('Kp'), ref[key].gains.map((g) => g[0]), 1e-4);
+      if (ref[key].gains[0].length > 3) compare('step test rl: b', decisions('b'), ref[key].gains.map((g) => g[3]), 1e-5);
+    }
     compareMetrics(`step test ${ctrl}: metrics`, metrics, ref[key].metrics);
   }
 
@@ -64,6 +68,7 @@ for (const [id, file] of [['cs1', 'cs1'], ['cs2', 'cs2'], ['cs3', 'cs3'], ['pend
   compare('scenario: output y', s.y, sc.rl.y, 1e-5);
   compare('scenario: control u', s.u, sc.rl.u, 1e-4);
   compare('scenario: Kp', s.Kp, sc.rl.Kp, 1e-4);
+  if (sc.rl.b) compare('scenario: b', s.b, sc.rl.b, 1e-5);
   if (sc.fixed) {
     compare('scenario fixed twin: y', s.twinY, sc.fixed.y, 1e-5);
     compare('scenario fixed twin: u', s.twinU, sc.fixed.u, 1e-4);

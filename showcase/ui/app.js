@@ -10,14 +10,14 @@ const STORY = {
   cs1: { label: 'Magnetic levitation', blurb: 'An <b>unstable</b> process: if nothing acts, the output runs away exponentially. The picture is an illustration (ball height = output y); the motion itself is computed exactly from G(s). The agent keeps it at the target and re-picks the PID gains every <b>0.2 s</b>.' },
   cs2: { label: 'Levitation with delay', blurb: 'The same unstable process, but every command arrives <b>0.4 s late</b> (dead time). Too much gain and it oscillates, too little and it runs away, so a plain P-controller only works for roughly 1 &lt; Kp &lt; 3.3.' },
   cs3: { label: 'Runaway reactor', blurb: "The original paper's hardest case: a slow unstable process (time in minutes). Here the authors' agent overshot by <b>99.7 %</b> and took 58 min to settle; this agent's step test gives <b>25 %</b> and 7 min." },
-  pendulum: { label: 'Inverted pendulum', blurb: 'A pole balanced upright on a cart: the classic unstable mechanical system. One PID on the tilt drives the cart force, and the agent re-tunes it every 0.04 s. The setpoint is a lean angle. At nominal settings the agent and the best fixed PID are almost equal; try <b>Cart mass +50 %</b> to see the agent adapt.' },
+  pendulum: { label: 'Inverted pendulum', blurb: 'A pole balanced upright on a cart: the classic unstable mechanical system. One PID on the tilt drives the cart force, and the agent re-tunes it every 0.04 s. The setpoint is a lean angle. The agent also sets the PID\'s setpoint weight <b>b</b>. Its opponent here is the best fixed <b>2-DOF</b> PID (fixed b = 0.95), the fairest fixed controller of the same form. Try <b>Heavy cart + long pole</b>.' },
 };
 // best fixed PID on the Python step test (results/cs*_evaluate.txt), for the "verified" line
 const FIXED_TEST = {
   cs1: { overshoot: 19.9, settling: 2.5, ise: 0.122, iae: 0.310 },
   cs2: { overshoot: 122.6, settling: 9.6, ise: 1.933, iae: 2.678 },
   cs3: { overshoot: 56.7, settling: 9.0, ise: 1.844, iae: 3.179 },
-  pendulum: { overshoot: 15.9, settling: 0.44, ise: 1.816, iae: 0.600 },
+  pendulum: { overshoot: 4.8, settling: 0.20, ise: 1.733, iae: 0.460 },   // best fixed 2-DOF PID
 };
 // one-click "what if" presets: exactly the robustness scenarios of the Python study
 // (ROBUSTNESS in cases/cs*.py, results/cs*_robustness.txt), so every preset has a reference result
@@ -58,6 +58,15 @@ const chartG = new StripChart($('chartG'), { lanes: [
   { label: 'Ki', labelColor: css('--ki'), minSpan: 0.5, series: [{ key: 'twinKi', color: 'rgba(255,181,71,0.55)', width: 1, dash: [4, 4], step: true }, { key: 'Ki', color: css('--ki'), width: 1.8, step: true, dot: true }] },
   { label: 'Kd', labelColor: css('--kd'), minSpan: 0.1, series: [{ key: 'twinKd', color: 'rgba(255,181,71,0.55)', width: 1, dash: [4, 4], step: true }, { key: 'Kd', color: css('--kd'), width: 1.8, step: true, dot: true }] },
 ] });
+// setpoint weight b (P = Kp·(b·r − y)): shown as a 4th lane only when the agent actually moves it
+const LANE_B = { label: 'b (setpoint weight)', labelColor: css('--bw'), minSpan: 0.2, include: [0, 1], series: [{ key: 'b', color: css('--bw'), width: 1.8, step: true, dot: true }] };
+const LANES_KPID = chartG.opts.lanes.slice();
+function syncGainLanes(cols) {
+  const b = cols.b; let moves = false;
+  if (b) for (let i = 0; i < b.length; i++) if (Number.isFinite(b[i]) && Math.abs(b[i] - 1) > 1e-9) { moves = true; break; }
+  const want = moves ? [...LANES_KPID, LANE_B] : LANES_KPID;
+  if (chartG.opts.lanes.length !== want.length) { chartG.opts.lanes = want; chartG.ranges = want.map(() => null); }
+}
 
 buildTabs(); buildSpeed(); bindControls();
 switchTo(order[0]);
@@ -267,6 +276,7 @@ function loop(now) {
   stage.draw({ s, cols, compare: S.compare, params: sim.params, speed: (info.defaultSpeed || 1) * S.speed, pipe,
     subStep: Math.min(1, sinceSample / (info.dt / ((info.defaultSpeed || 1) * S.speed))) }, dt);
   const evVisible = evs.filter(e => e.t >= tNow - win);
+  syncGainLanes(cols);
   chartY.draw(cols, tNow, evVisible); chartU.draw(cols, tNow, evVisible); chartG.draw(cols, tNow, []);
 
   if ((uiTick += dt) > 0.1) { uiTick = 0; renderText(sim); renderTabs(); }
@@ -284,6 +294,7 @@ function renderText(sim) {
     <span class="h"><b>Kp</b><span style="color:var(--kp)">${fmtG(s.Kp)}</span></span>
     <span class="h"><b>Ki</b><span style="color:var(--ki)">${fmtG(s.Ki)}</span></span>
     <span class="h"><b>Kd</b><span style="color:var(--kd)">${fmtG(s.Kd)}</span></span>
+    ${Number.isFinite(s.b) && Math.abs(s.b - 1) > 1e-9 ? `<span class="h"><b>b</b><span style="color:var(--bw)">${s.b.toFixed(2)}</span></span>` : ''}
     <span class="h"><b>t</b>${s.t.toFixed(sim.info.dt >= 1 ? 0 : 1)} ${sim.info.timeUnit}</span>`;
   $('yVal').innerHTML = `<span class="rl">${s.y.toFixed(3)}</span>${tw ? ` · <span class="fx">${tw.ranAway ? '—' : tw.y.toFixed(3)}</span>` : ''} · r ${fmtNum(s.r)}`;
   $('uVal').innerHTML = `<span class="rl" style="color:var(--u)">${s.u.toFixed(2)}</span>${tw ? ` · <span class="fx">${tw.u.toFixed(2)}</span>` : ''}`;
@@ -319,7 +330,7 @@ function renderVerified() {
   if (!p) { $('verified').innerHTML = `<span class="tag">step test</span><span>Python step-test numbers appear here once this agent is trained.</span>`; return; }
   const u = sims[id].info.timeUnit, r = (v, d) => (+v).toFixed(d);
   const vs = (k, d, unit = '') => `<b style="color:var(--rl)">${r(p[k], d)}${unit}</b>${fx ? ` vs <b style="color:var(--fx)">${r(fx[k], d)}${unit}</b>` : ''}`;
-  $('verified').innerHTML = `<span class="tag">Python step test${fx ? ', RL vs best fixed PID' : ''}:</span>
+  $('verified').innerHTML = `<span class="tag">Python step test${fx ? `, RL vs best fixed ${sims[id].info.fixedPid?.b !== undefined && sims[id].info.fixedPid.b !== 1 ? '2-DOF ' : ''}PID` : ''}:</span>
     <span>overshoot ${vs('overshoot', 1, '%')}</span><span>settling ${vs('settling', id === 'pendulum' ? 2 : 1, ' ' + u)}</span><span>ISE ${vs('ise', 3)}</span>`;
 }
 
