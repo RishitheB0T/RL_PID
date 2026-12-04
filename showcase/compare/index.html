@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What improved</title>
+<style>
+:root { --bg:#ffffff; --ink:#191919; --ink2:#666666; --line:#e6e6e6; --ours:#257de0; --chip:#eef4fd; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#191919; --ink:#efefef; --ink2:#9c9c9c; --line:#333; --ours:#338ced; --chip:#1f2a38; } }
+:root[data-theme="dark"] { --bg:#191919; --ink:#efefef; --ink2:#9c9c9c; --line:#333; --ours:#338ced; --chip:#1f2a38; }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width:1100px; margin:0 auto; padding:32px 16px 64px; }
+h1 { font-size:34px; margin:0 0 6px; } h2 { font-size:24px; margin:48px 0 8px; }
+.lead { color:var(--ink2); font-size:18px; margin:0 0 24px; }
+.tiles { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px; }
+.tile { background:var(--chip); border-radius:12px; padding:16px; }
+.tile b { display:block; font-size:32px; color:var(--ours); line-height:1.1; }
+.tile span { color:var(--ink2); font-size:14px; }
+img { width:100%; height:auto; border:1px solid var(--line); border-radius:8px; background:#fff; margin:12px 0; }
+.scroll { overflow-x:auto; }
+table { border-collapse:collapse; width:100%; font-variant-numeric:tabular-nums; margin:8px 0 4px; }
+th, td { text-align:right; padding:6px 10px; border-bottom:1px solid var(--line); white-space:nowrap; }
+th:first-child, td:first-child { text-align:left; }
+tr.ours td { font-weight:700; color:var(--ours); }
+.refs dt { font-weight:700; margin-top:12px; } .refs dd { margin:2px 0 0; color:var(--ink2); }
+.small { color:var(--ink2); font-size:14px; }
+</style>
+</head>
+<body>
+<main>
+<h1>What this project improved</h1>
+<p class="lead">An RL agent that re-tunes a PID controller every 0.2 s, compared with the standard methods that already existed for the same unstable processes. Lower is better on every number. Every number is measured; none is estimated.</p>
+
+<div class="tiles">
+  <div class="tile"><b>9.6× lower</b><span>squared error (ISE) than the 2022 paper's RL agent on its hardest process</span></div>
+  <div class="tile"><b>9.4× faster</b><span>settling than the 2022 paper's agent on the hard process</span></div>
+  <div class="tile"><b>3 of 3</b><span>processes where it beats the best published tuning rule and the best possible fixed PID</span></div>
+  <div class="tile"><b>0.49 ms</b><span>per decision on an STM32 microcontroller: 0.5 % of the 100 ms control step</span></div>
+</div>
+
+<h2>1. Against the 2022 paper</h2>
+<p>The starting point is a peer-reviewed RL controller for exactly these processes (Shuprajhaa et al., <i>Applied Soft Computing</i>, 2022). Our agent beats it on all four metrics on both processes the paper reports.</p>
+<img src="charts/3_times_better_than_paper.png" alt="How many times lower each metric is than the 2022 paper's agent">
+
+<h2>2. Against every standard method, per process</h2>
+<p>Each chart puts our agent next to the 2022 paper's agent, standard PPO trained with the paper's recipe, the best published tuning rule, and the best possible fixed PID (found by brute-force search on the test itself).</p>
+<img src="charts/1_easy_cs1.png" alt="Easy process comparison">
+<img src="charts/2_hard_cs3.png" alt="Hard process comparison">
+<img src="charts/6_deadtime_cs2.png" alt="Dead-time process comparison">
+<div id="tables"></div>
+
+<h2>3. Robust to a process that changes</h2>
+<p>Real processes drift. Over 200 randomly changed processes (±20 % on every parameter, plus sensor noise), our agent has the lowest typical error on all three processes and never lost control.</p>
+<img src="charts/4_robustness_monte_carlo.png" alt="Monte Carlo robustness">
+<p class="small">It also moves the actuator less than the best fixed PID on all three processes (less wear): total movement <span id="effort"></span>.</p>
+
+<h2>4. Runs on a microcontroller (edge device)</h2>
+<p>The 2022 paper's agent is a Python/PyTorch program on a PC. Ours was ported to plain C and runs on an STM32F407 board by itself: network, PID and process together, with the same results as Python.</p>
+<img src="charts/5_edge_stm32.png" alt="STM32 timing and size">
+
+<h2>References and why they were chosen</h2>
+<dl class="refs" id="refs"></dl>
+
+<h2>Notes</h2>
+<ul class="small" id="limits"></ul>
+<p class="small">Data: <a href="data.json">data.json</a>. Charts: <code>python showcase/compare/make_charts.py</code>. Full results: REPORT.md.</p>
+</main>
+<script>
+fetch('data.json').then(r => r.json()).then(D => {
+  const order = ['authors_mppo','ppo_paper_recipe','best_rule','best_fixed_pid','ours'];
+  const v = r => Array.isArray(r) ? r : r.values;
+  const name = (k, r) => D.references[k].label + (r && r.name ? ' (' + r.name + ')' : '');
+  let html = '';
+  for (const [id, c] of Object.entries(D.step_test)) {
+    const unit = c.time_unit === 's' ? 's' : 'samples';
+    html += `<h3>${c.level}: ${c.process}</h3><div class="scroll"><table><tr><th>Controller</th><th>Overshoot %</th><th>Settling (${unit})</th><th>ISE</th><th>IAE</th></tr>`;
+    for (const k of order) if (c.rows[k]) {
+      const x = v(c.rows[k]);
+      html += `<tr class="${k==='ours'?'ours':''}"><td>${name(k, c.rows[k])}</td><td>${x[0].toFixed(1)}</td><td>${x[1].toFixed(2)}</td><td>${x[2].toFixed(3)}</td><td>${x[3].toFixed(3)}</td></tr>`;
+    }
+    html += `</table></div>` + (c.note ? `<p class="small">${c.note}</p>` : '');
+  }
+  document.getElementById('tables').innerHTML = html;
+  const e = D.control_effort;
+  document.getElementById('effort').textContent = ['cs1','cs2','cs3'].map(k => `${k.toUpperCase()} ${e[k].ours} vs ${e[k].best_fixed_pid}`).join(', ');
+  document.getElementById('refs').innerHTML = Object.values(D.references).map(r => `<dt>${r.label}</dt><dd>${r.why}<br>${r.cite}</dd>`).join('');
+  document.getElementById('limits').innerHTML = D.limitations.map(t => `<li>${t}</li>`).join('');
+}).catch(() => { document.getElementById('tables').textContent = 'Open this page through a web server to load data.json.'; });
+</script>
+</body>
+</html>
