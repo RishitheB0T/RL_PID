@@ -122,7 +122,7 @@ On the real STM32F407G-DISC1, at start-up the chip runs the step test of every a
 | Lost samples over pyOCD | none |
 | Firmware size with all four agents | 109 KB flash (of 1 MB), 32 KB RAM |
 
-The firmware was afterwards updated with the final pendulum agent (improved_v7b, with the setpoint weight b); on the simulated board its step test gives Python's 0.0 % / ISE 1.812, and the fixed 2-DOF PID 4.8 % / 1.733.
+The firmware was afterwards updated with the final pendulum agent (improved_v7b, with the setpoint weight b) and run again on the real board. Its on-chip step test gives Python's 0.0 % overshoot and 0.32 s settling (ISE 1.812), against 4.8 % for the fixed 2-DOF PID twin, as shown in the figure below.
 
 ![The live page driving the real board: the pendulum agent and its fixed 2-DOF twin, the gains in use and the on-chip step test.](figures/board_v7b.png){width=100%}
 
