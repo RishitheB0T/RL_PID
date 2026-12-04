@@ -8,7 +8,8 @@
 # below 1.0 = better. The selection score is the average of these 12 ratios (3 tests x 4 metrics);
 # the checkpoint with the lowest score is kept. A test that runs away scores infinity.
 # Like choosing a model on a validation set in machine learning: the final test stays unseen.
-# A case file may set its own VALIDATION_LEVELS (CS4, whose test step is 5 degrees, not 1).
+# A case file may set its own VALIDATION_LEVELS (CS4, whose test step is 5 degrees, not 1), and
+# VALIDATION_PARAMS: changed processes on which every validation test is also run (CS4).
 # ---------------------------------------------------------------
 import numpy as np
 from core.tools import completed, fixed, run_test
@@ -33,11 +34,12 @@ def last_step_metrics(env):
 
 
 def validation_metrics(case, controller):
-    """The metrics of every validation test ([3 x 4] array); a run-away test gives infinities."""
+    """The metrics of every validation test ([tests x 4] array); a run-away test gives infinities."""
     rows = []
-    for levels in getattr(case, "VALIDATION_LEVELS", VALIDATION_LEVELS):
-        env, _ = run_test(case, controller, levels=levels)
-        rows.append(last_step_metrics(env) if completed(env) else np.full(4, np.inf))
+    for params in [None] + list(getattr(case, "VALIDATION_PARAMS", [])):
+        for levels in getattr(case, "VALIDATION_LEVELS", VALIDATION_LEVELS):
+            env, _ = run_test(case, controller, levels=levels, process_params=params)
+            rows.append(last_step_metrics(env) if completed(env) else np.full(4, np.inf))
     return np.array(rows)
 
 

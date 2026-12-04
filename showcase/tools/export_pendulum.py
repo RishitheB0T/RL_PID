@@ -24,7 +24,7 @@ from core.versions import VERSIONS, gain_ranges, ANCHOR_KP_FACTOR, ANCHOR_TI_FAC
 
 OUT = os.path.join(ROOT, "showcase", "models")
 CASE_ID = "cs4"
-DEFAULT_AGENT = "improved_v6b_seed2"     # the seed with the best validation score (never the final test)
+DEFAULT_AGENT = "improved_v6r_seed4"     # round 2 (varied pendulums), the seed with the best validation score
 
 
 def f32(a):
@@ -124,10 +124,10 @@ def env_trace(case, env, gains):
 
 
 def scenario_events():
-    """Balance upright, tap, kick, wind (load) on/off, heavier and longer pole, lean and come back."""
+    """Balance upright, tap, kick, wind (load) on/off, a load on the cart (1.8 kg) and a longer pole, lean and come back."""
     return {1: [("setpoint", 0.0)], 25: [("tap", 60.0)], 100: [("kick", 4.0)],
             175: [("load", 2.0)], 250: [("load", 0.0)],
-            300: [("param", {"pole_mass": 0.15, "pole_half_length": 0.6})],
+            300: [("param", {"cart_mass": 1.8, "pole_half_length": 0.7})],
             375: [("setpoint", 5.0)], 450: [("setpoint", -3.0)], 525: [("setpoint", 0.0)]}, 600
 
 

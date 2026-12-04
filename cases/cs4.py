@@ -47,6 +47,12 @@ TRAIN_STEPS = 3
 # Validation tests (core/validation.py) at the same RELATIVE sizes as CS1-CS3 (0.5x, 1.5x, 0.8x -> 1.6x)
 VALIDATION_LEVELS = [[2.5], [7.5], [4.0, 8.0]]
 
+# ===== improved_v6r: every training run uses a randomly changed pendulum (tests use the nominal one) =====
+TRAIN_PARAMS = {"pole_half_length": (0.3, 0.75), "pole_mass": (0.05, 0.2), "cart_mass": (0.6, 2.0)}
+# The validation tests are also run on these changed pendulums (none of them is a robustness test case)
+VALIDATION_PARAMS = [{"pole_half_length": 0.35, "cart_mass": 0.7}, {"pole_half_length": 0.7, "cart_mass": 1.8},
+                     {"pole_mass": 0.18, "cart_mass": 1.3}]
+
 # ===== Grid for grid_search.py (41 values each; Kp in N per degree) =====
 # Upright balance needs Kp > about 0.19 N/degree (below that gravity wins). tau_i starts at 0.1 s:
 # with tau_i = 0 the integral gain is 100 x Kp and the anchor mapping (tau_i0 * 3^a) could never move it.
