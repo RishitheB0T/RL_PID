@@ -65,6 +65,8 @@ class Version:
                               # - or "anchor": around the case file's ANCHOR_PID (see above)
     weight_b: bool = False    # True = the agent has a 4th slider for the setpoint weight b
     band_bonus: float = 0.0   # reward added per sample inside the 2 % band (improved_v6)
+    anchor_2dof: bool = False # True = anchored on the case's best fixed 2-DOF PID (ANCHOR_2DOF, with its b)
+                              # instead of ANCHOR_PID (improved_v7b)
     randomize: bool = False   # True = every training run uses random process parameters from the case
                               # file's TRAIN_PARAMS (improved_v6r); tests always use the nominal process
     log_std_init: float = None  # PPO's starting exploration noise, log of its std (None = SB3 default 0,
@@ -81,8 +83,9 @@ class Version:
         a = np.clip(np.asarray(action, dtype=float), -1.0, 1.0)     # keep sliders inside -1..+1
         if self.ranges == "anchor":                                  # improved_v6: around the anchor PID
             (Kp0, tau_i0, tau_d0), span = ranges
+            b = (a[3] + 1.0) / 2.0 if self.weight_b else 1.0             # improved_v7: -1 -> 0, +1 -> 1
             return (Kp0 * ANCHOR_KP_FACTOR ** a[0], tau_i0 * ANCHOR_TI_FACTOR ** a[1],
-                    max(0.0, tau_d0 + a[2] * span), 1.0)
+                    max(0.0, tau_d0 + a[2] * span), b)
         low, high = ranges
         Kp, tau_i, tau_d = low + (a[:3] + 1.0) / 2.0 * (high - low)  # -1 -> low, +1 -> high
         b = (a[3] + 1.0) / 2.0 if self.weight_b else 1.0             # -1 -> 0, +1 -> 1
@@ -93,6 +96,8 @@ def gain_ranges(version_name, case):
     """The (low, high) gain ranges a version uses for a case study."""
     ranges = VERSIONS[version_name].ranges
     if ranges == "anchor":                              # ((Kp0, tau_i0, tau_d0), tau_d span) from the case file
+        if VERSIONS[version_name].anchor_2dof:          # (Kp0, tau_i0, tau_d0) of the best fixed 2-DOF PID
+            return tuple(map(float, case.ANCHOR_2DOF[:3])), float(case.ANCHOR_TD_SPAN)
         if getattr(case, "ANCHOR_PID", None) is None:
             raise SystemExit(f"{version_name} needs ANCHOR_PID and ANCHOR_TD_SPAN in cases/{case.ID}.py")
         return tuple(map(float, case.ANCHOR_PID)), float(case.ANCHOR_TD_SPAN)
@@ -124,6 +129,12 @@ VERSIONS = {
     "improved_v6r":  Version(reward_overshoot, "worst", "anchor", band_bonus=BAND_BONUS, log_std_init=-1.6,
                              randomize=True,
                              note="v6b + every training run on a randomly changed process (TRAIN_PARAMS; CS4)"),
+    "improved_v7":   Version(reward_overshoot, "worst", "anchor", band_bonus=BAND_BONUS, log_std_init=-1.6,
+                             randomize=True, weight_b=True,
+                             note="v6r + setpoint weight b as a 4th slider (starts at b = 1; CS4)"),
+    "improved_v7b":  Version(reward_overshoot, "worst", "anchor", band_bonus=BAND_BONUS, log_std_init=-1.6,
+                             randomize=True, weight_b=True, anchor_2dof=True,
+                             note="v7 anchored on the best fixed 2-DOF PID (starts at its gains and b; CS4)"),
     "improved_v6c":  Version(reward_overshoot, "worst", "anchor", band_bonus=5 * BAND_BONUS, log_std_init=-1.6,
                              note="v6b + 5x band bonus (pushes settling time; tried on CS1)"),
 }

@@ -24,7 +24,7 @@ from core.versions import VERSIONS, gain_ranges, ANCHOR_KP_FACTOR, ANCHOR_TI_FAC
 
 OUT = os.path.join(ROOT, "showcase", "models")
 CASE_ID = "cs4"
-DEFAULT_AGENT = "improved_v6r_seed4"     # round 2 (varied pendulums), the seed with the best validation score
+DEFAULT_AGENT = "improved_v7b_seed2"     # round 4, the seed with the best validation score (never the final test)
 
 
 def f32(a):
@@ -46,7 +46,9 @@ def model_json(case, agent_name):
     assert VERSIONS[version].ranges == "anchor"
     env, _ = run_test(case, load_agent(case, agent_name), version)
     m = score(env)
-    best = load_fixed_gains(case.ID)["best_fixed_pid"]
+    # the comparison controller: the best fixed controller of the same form as the agent
+    # (with a setpoint weight b if the agent chooses b, see CS4_TRAINING_LOG.md)
+    best = load_fixed_gains(case.ID)["best_fixed_2dof" if VERSIONS[version].weight_b else "best_fixed_pid"]
     return {
         "format": "rlpid-model/1",
         "case_id": case.ID,
@@ -60,11 +62,14 @@ def model_json(case, agent_name):
                 "eps": float(norm.epsilon), "clip": float(norm.clip_obs)},
         "layers": layers,
         "action_clip": [-1.0, 1.0],
-        "gain_map": {"type": "anchor", "anchor": list(map(float, pid0)), "td_span": float(span),
-                     "kp_factor": ANCHOR_KP_FACTOR, "ti_factor": ANCHOR_TI_FACTOR},
+        "gain_map": dict({"type": "anchor", "anchor": list(map(float, pid0)), "td_span": float(span),
+                          "kp_factor": ANCHOR_KP_FACTOR, "ti_factor": ANCHOR_TI_FACTOR},
+                         # improved_v7: a 4th output, the setpoint weight b = (clip(a3) + 1) / 2, used as
+                         # P = Kp * (b * r - y); without it b = 1
+                         **({"b": {"type": "linear", "low": 0.0, "high": 1.0}} if VERSIONS[version].weight_b else {})),
         "pid": {"dt": float(case.DT), "u_limit": float(case.U_LIMIT), "y_limit": float(case.Y_LIMIT),
                 "action_repeat": int(case.ACTION_REPEAT), "ki": "Kp/(tau_i+0.01)", "kd": "Kp*tau_d"},
-        "fixed_pid": {k: float(best[k]) for k in ("Kp", "tau_i", "tau_d")},
+        "fixed_pid": {k: float(best[k]) for k in ("Kp", "tau_i", "tau_d", "b")},
         "expected": {"overshoot": float(m[0]), "settling": float(m[1]), "ise": float(m[2]),
                      "iae": float(m[3]), "completed": bool(completed(env))},
         "test": {"warmup_steps": case.WARMUP_STEPS, "hold_steps": case.HOLD_STEPS,
@@ -95,7 +100,8 @@ def model_json(case, agent_name):
                        "error": "r - y, r = wanted tilt in degrees (0 = upright)",
                        "derivative": "on the measurement: -Kd*(y - y_prev)/dt, 0 on the very first sample",
                        "integral": "integral += Ki*e*dt, then clipped to +-u_limit",
-                       "output": "u = Kp*(r - y) + integral - Kd*(y - y_prev)/dt, clipped to +-u_limit",
+                       "output": "u = Kp*(b*r - y) + integral - Kd*(y - y_prev)/dt, clipped to +-u_limit "
+                                 "(b = setpoint weight, 1 unless the agent outputs it)",
                        "gain_units": "Kp in N/degree, tau_i and tau_d in s"},
     }
 
@@ -139,7 +145,7 @@ def scenario_trace(case, controller, events, n):
     y_prev = y
     r = 0.0
     pid = PID(case.DT, case.U_LIMIT)
-    out = {"r": [], "y": [], "u": [], "Kp": [], "Ki": [], "Kd": [], "state": [], "obs": []}
+    out = {"r": [], "y": [], "u": [], "Kp": [], "Ki": [], "Kd": [], "b": [], "state": [], "obs": []}
     for k in range(n):
         for kind, value in events.get(k, []):
             if kind == "setpoint":
@@ -157,8 +163,8 @@ def scenario_trace(case, controller, events, n):
         if k % case.ACTION_REPEAT == 0:
             Kp, tau_i, tau_d, b = controller(np.array(obs, dtype=np.float32))
             Ki, Kd = Kp / (tau_i + 0.01), Kp * tau_d
-        u = float(pid.control(r, y, Kp, Ki, Kd))
-        for key, v in zip(("r", "y", "u", "Kp", "Ki", "Kd"), (r, y, u, Kp, Ki, Kd)):
+        u = float(pid.control(r, y, Kp, Ki, Kd, b))
+        for key, v in zip(("r", "y", "u", "Kp", "Ki", "Kd", "b"), (r, y, u, Kp, Ki, Kd, b)):
             out[key].append(float(v))
         out["state"].append([float(v) for v in p.state])
         out["obs"].append([float(v) for v in obs])
@@ -182,14 +188,14 @@ def export(agent_name):
     env, gains = run_test(case, agent, version)
     ref["step_rl"] = env_trace(case, env, gains)
     ref["step_rl"]["metrics"] = score(env).tolist()
-    env, gains = run_test(case, fixed(fx["Kp"], fx["tau_i"], fx["tau_d"]), version)
+    env, gains = run_test(case, fixed(fx["Kp"], fx["tau_i"], fx["tau_d"], fx["b"]), version)
     ref["step_fixed"] = env_trace(case, env, gains)
     ref["step_fixed"]["metrics"] = score(env).tolist()
     events, n = scenario_events()
     ref["scenario"] = {"events": {str(k): v for k, v in events.items()}, "n": n,
                        "note": "events act before sample k; obs = what the agent saw at sample k",
                        "rl": scenario_trace(case, agent, events, n),
-                       "fixed": scenario_trace(case, fixed(fx["Kp"], fx["tau_i"], fx["tau_d"]), events, n)}
+                       "fixed": scenario_trace(case, fixed(fx["Kp"], fx["tau_i"], fx["tau_d"], fx["b"]), events, n)}
     with open(os.path.join(OUT, "ref", f"{CASE_ID}.json"), "w") as f:
         json.dump(ref, f, separators=(",", ":"))
     e = mj["expected"]

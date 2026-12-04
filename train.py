@@ -19,6 +19,7 @@
 # tanh, learning rate 3e-4, 2048 steps per update, batch 64, 10 epochs, gamma 0.99.
 # ---------------------------------------------------------------
 import os, sys
+import torch
 from stable_baselines3 import PPO
 from stable_baselines3.common.callbacks import BaseCallback
 from stable_baselines3.common.env_util import make_vec_env
@@ -87,6 +88,11 @@ env = VecNormalize(env, norm_obs=True, norm_reward=True, gamma=0.99)
 start_std = VERSIONS[VERSION].log_std_init            # None = SB3's default exploration noise
 model = PPO("MlpPolicy", env, seed=SEED, verbose=1,
             policy_kwargs=None if start_std is None else dict(log_std_init=start_std))
+if VERSIONS[VERSION].weight_b and VERSIONS[VERSION].ranges == "anchor":
+    # improved_v7: the b slider starts at b = 1 (v7b: the 2-DOF PID's b), so the untrained agent is exactly the anchor PID
+    with torch.no_grad():
+        b0 = CASE.ANCHOR_2DOF[3] if VERSIONS[VERSION].anchor_2dof else 1.0   # improved_v7b: the 2-DOF PID's b
+        model.policy.action_net.bias[3] = 2.0 * b0 - 1.0                      # slider value that gives b0
 model.set_logger(configure(OUT, ["stdout", "log"]))     # progress on screen AND in OUT/log.txt
 model.learn(total_timesteps=STEPS, callback=KeepBestOnValidation() if SELECT else None)
 
