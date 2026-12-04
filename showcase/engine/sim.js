@@ -131,6 +131,9 @@ export class Sim {
   // ===== stepping =====
   step() {
     if (this.ranAway) return this.last;
+    if (this.pendingSetpoint !== null && this.main.untilDecision === 1 % this.info.actionRepeat) {
+      this.setSetpoint(this.pendingSetpoint, { immediate: true });
+    }
     const { info } = this;
     const k = this.k;
     const t = k * info.dt;
@@ -187,7 +190,16 @@ export class Sim {
     if (this.events.length > 500) this.events.shift();
   }
 
-  setSetpoint(v) {
+  /** New setpoint. The agent was trained with setpoint changes that land in the middle of its
+   *  move (the second sample after a decision); a change landing on a decision sample can give a
+   *  very different response (CS3: 152 % instead of 25 % overshoot). So by default the change waits
+   *  for that phase: at most actionRepeat - 1 samples. {immediate: true} applies it now. */
+  setSetpoint(v, { immediate = false } = {}) {
+    if (!immediate && this.main.untilDecision !== 1 % this.info.actionRepeat) {
+      this.pendingSetpoint = v;
+      return;
+    }
+    this.pendingSetpoint = null;
     const step = v - this.setpoint;
     this.setpoint = v;
     for (const l of this.lanes()) l.metrics.begin('setpoint', this.k, this.t, v, step);
@@ -283,6 +295,8 @@ export class Sim {
   /** Back to rest at t = 0. Keeps params, noise, controller and the setpoint (so a reset with
    *  setpoint 1 replays the step test); pass {setpoint: 0} to start level. */
   reset(opts = {}) {
+    if (this.pendingSetpoint != null) this.setpoint = this.pendingSetpoint;
+    this.pendingSetpoint = null;
     if (opts.setpoint !== undefined) this.setpoint = opts.setpoint;
     this.k = 0;
     this.acc = 0;

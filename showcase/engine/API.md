@@ -111,7 +111,7 @@ After a run-away (`|y| > yLimit`, or the pendulum falls) the sim stops advancing
 
 | call | effect |
 |---|---|
-| `sim.setSetpoint(v)` | new setpoint from the next sample on. Starts a new metrics segment. |
+| `sim.setSetpoint(v, {immediate}?)` | new setpoint. By default it waits (at most `actionRepeat − 1` samples) until the phase of the agent's decision cycle it was trained with: the change lands on the second sample of a move, exactly as in the Python step test, so a live step from rest reproduces the published numbers. Until then `sim.pendingSetpoint` holds it. `{immediate: true}` applies it on the next sample whatever the phase. Starts a new metrics segment. |
 | `sim.kick(amount)` | sudden bump on the output (y += amount; pendulum: angle += amount rad) |
 | `sim.tap(amount)` | pendulum only: a tap on the pole, tilt rate += amount deg/s (default 30) |
 | `sim.impulse(amount, seconds?)` | short load pulse at the plant input (default 0.5 s; CS3 5 samples) |

@@ -50,7 +50,7 @@ for (const [id, file] of [['cs1', 'cs1'], ['cs2', 'cs2'], ['cs3', 'cs3'], ['pend
   const sim = new Sim(id, model, { controller: 'rl', compare: true });
   for (let k = 0; k < sc.n && !sim.ranAway; k++) {
     for (const [kind, value] of sc.events[k] || []) {
-      if (kind === 'setpoint') sim.setSetpoint(value);
+      if (kind === 'setpoint') sim.setSetpoint(value, { immediate: true });
       else if (kind === 'kick') sim.kick(value);
       else if (kind === 'load') sim.setLoad(value);
       else if (kind === 'param') for (const [key, v] of Object.entries(value)) sim.setParam(key, v);
