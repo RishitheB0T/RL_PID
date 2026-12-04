@@ -133,7 +133,7 @@ final test still uses the standard pendulum.
 are not used in any final test. **Why:** otherwise the checkpoint would be chosen only for the standard
 pendulum, which is not what this round is meant to improve.
 
-**Results of round 2** (5 seeds each; full numbers in `results/cs4_evaluate.txt` and `results/cs4_stress_test.txt`):
+**Results of round 2** (round 4 below supersedes it for the showcase) (5 seeds each; full numbers in `results/cs4_evaluate.txt` and `results/cs4_stress_test.txt`):
 
 | | Best fixed PID | RL round 1 (`v6b`) | RL round 2 (`v6r`) |
 |---|---|---|---|
@@ -155,12 +155,22 @@ pendulum, which is not what this round is meant to improve.
   about 20 % higher ISE in the lightest, shortest corner), and they more often leave a small wobble just
   outside the 2 % band. That is the price of one agent covering the whole range.
 
-**Which agent the showcase uses:** `improved_v6r_seed4`. It is round 2, and seed 4 is the seed with the best
-validation score. It was chosen by the same rule as CS1-CS3 and never on the final test. Example from the
-reference scenario: after a 1.8 kg cart and a 0.7 m pole are swapped in, a 5° lean overshoots by 24 %
-with the agent and by 56 % with the fixed PID.
+### Rounds 3 and 4, `improved_v7` and `improved_v7b` (the agent also chooses the setpoint weight b)
+Every change and its reason is in `CS4_TRAINING_LOG.md`. In short:
+- **b, the setpoint weight**, sets how strongly the P part reacts to a change of the wanted tilt
+  (P = Kp × (b × wanted − measured)). b = 1 is a normal PID; a smaller b gives a softer first kick.
+  On the pendulum, the overshoot comes from that first kick while the motor is already at 10 N.
+- **Fairness:** once the agent can choose b, the fair opponent is a fixed PID that also has its best fixed b.
+  That is the **best fixed 2-DOF PID** from the same grid search (Kp 8.0, tau_i 3.1 s, tau_d 0.06 s,
+  b 0.95). Round 4 starts from exactly that controller, and the showcase compares against it.
 
-Good things to show live: put a load on the cart (or make the pole longer) and compare the two controllers.
+**Which agent the showcase uses:** `improved_v7b_seed2`. It is round 4, and seed 2 has the best validation score.
+It was chosen by the same rule as before, never on the final test. Its comparison controller in the showcase
+is the best fixed 2-DOF PID.
+
+Good things to show live: put a load on the cart or make the pole longer, then ask for a lean. In the
+reference scenario (1.8 kg cart, 0.7 m pole), a 5° lean overshoots by 14 % with the agent and by 39 % with
+the fixed 2-DOF PID.
 
 ## 8. How the comparison is done (`pendulum_stress.py`)
 
