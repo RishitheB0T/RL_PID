@@ -58,6 +58,15 @@ const chartG = new StripChart($('chartG'), { lanes: [
   { label: 'Ki', labelColor: css('--ki'), minSpan: 0.5, series: [{ key: 'twinKi', color: 'rgba(255,181,71,0.55)', width: 1, dash: [4, 4], step: true }, { key: 'Ki', color: css('--ki'), width: 1.8, step: true, dot: true }] },
   { label: 'Kd', labelColor: css('--kd'), minSpan: 0.1, series: [{ key: 'twinKd', color: 'rgba(255,181,71,0.55)', width: 1, dash: [4, 4], step: true }, { key: 'Kd', color: css('--kd'), width: 1.8, step: true, dot: true }] },
 ] });
+// setpoint weight b (P = Kp·(b·r − y)): shown as a 4th lane only when the agent actually moves it
+const LANE_B = { label: 'b (setpoint weight)', labelColor: css('--bw'), minSpan: 0.2, include: [0, 1], series: [{ key: 'b', color: css('--bw'), width: 1.8, step: true, dot: true }] };
+const LANES_KPID = chartG.opts.lanes.slice();
+function syncGainLanes(cols) {
+  const b = cols.b; let moves = false;
+  if (b) for (let i = 0; i < b.length; i++) if (Number.isFinite(b[i]) && Math.abs(b[i] - 1) > 1e-9) { moves = true; break; }
+  const want = moves ? [...LANES_KPID, LANE_B] : LANES_KPID;
+  if (chartG.opts.lanes.length !== want.length) { chartG.opts.lanes = want; chartG.ranges = want.map(() => null); }
+}
 
 buildTabs(); buildSpeed(); bindControls();
 switchTo(order[0]);
@@ -267,6 +276,7 @@ function loop(now) {
   stage.draw({ s, cols, compare: S.compare, params: sim.params, speed: (info.defaultSpeed || 1) * S.speed, pipe,
     subStep: Math.min(1, sinceSample / (info.dt / ((info.defaultSpeed || 1) * S.speed))) }, dt);
   const evVisible = evs.filter(e => e.t >= tNow - win);
+  syncGainLanes(cols);
   chartY.draw(cols, tNow, evVisible); chartU.draw(cols, tNow, evVisible); chartG.draw(cols, tNow, []);
 
   if ((uiTick += dt) > 0.1) { uiTick = 0; renderText(sim); renderTabs(); }
@@ -284,6 +294,7 @@ function renderText(sim) {
     <span class="h"><b>Kp</b><span style="color:var(--kp)">${fmtG(s.Kp)}</span></span>
     <span class="h"><b>Ki</b><span style="color:var(--ki)">${fmtG(s.Ki)}</span></span>
     <span class="h"><b>Kd</b><span style="color:var(--kd)">${fmtG(s.Kd)}</span></span>
+    ${Number.isFinite(s.b) && Math.abs(s.b - 1) > 1e-9 ? `<span class="h"><b>b</b><span style="color:var(--bw)">${s.b.toFixed(2)}</span></span>` : ''}
     <span class="h"><b>t</b>${s.t.toFixed(sim.info.dt >= 1 ? 0 : 1)} ${sim.info.timeUnit}</span>`;
   $('yVal').innerHTML = `<span class="rl">${s.y.toFixed(3)}</span>${tw ? ` · <span class="fx">${tw.ranAway ? '—' : tw.y.toFixed(3)}</span>` : ''} · r ${fmtNum(s.r)}`;
   $('uVal').innerHTML = `<span class="rl" style="color:var(--u)">${s.u.toFixed(2)}</span>${tw ? ` · <span class="fx">${tw.u.toFixed(2)}</span>` : ''}`;
