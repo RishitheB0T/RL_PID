@@ -113,9 +113,10 @@ After a run-away (`|y| > yLimit`, or the pendulum falls) the sim stops advancing
 |---|---|
 | `sim.setSetpoint(v)` | new setpoint from the next sample on. Starts a new metrics segment. |
 | `sim.kick(amount)` | sudden bump on the output (y += amount; pendulum: angle += amount rad) |
+| `sim.tap(amount)` | pendulum only: a tap on the pole, tilt rate += amount deg/s (default 30) |
 | `sim.impulse(amount, seconds?)` | short load pulse at the plant input (default 0.5 s; CS3 5 samples) |
 | `sim.setLoad(amount)` | sustained load disturbance at the plant input until set back to 0 |
-| `sim.disturb(type, amount)` | same as the three above: `type` = `'kick'` \| `'impulse'` \| `'load'` |
+| `sim.disturb(type, amount)` | same as the three above: `type` = `'kick'` \| `'tap'` \| `'impulse'` \| `'load'` |
 | `sim.setNoise(std)` | measurement noise (std dev) on what the PID and agent see; 0 = off |
 | `sim.setParam(key, value)` | change a plant parameter live (state is kept) |
 | `sim.resetParams()` | all plant parameters back to default |
@@ -134,7 +135,7 @@ Disturbances (`kick`, `impulse`, `load`) and setpoint changes are logged as even
 | `sim.last` | the last `Sample` (null before the first step) |
 | `sim.k`, `sim.t`, `sim.ranAway`, `sim.controller`, `sim.noise`, `sim.load`, `sim.setpoint` | current values |
 | `sim.params` | current plant parameters `{key: value}` |
-| `sim.events` | `[{k, t, type, value}]`, type = `'setpoint'` \| `'kick'` \| `'impulse'` \| `'load'` \| `'param'` \| `'noise'` \| `'controller'` (for plot markers) |
+| `sim.events` | `[{k, t, type, value}]`, type = `'setpoint'` \| `'kick'` \| `'tap'` \| `'impulse'` \| `'load'` \| `'param'` \| `'noise'` \| `'controller'` (for plot markers) |
 | `sim.series(n?)` | last n samples (default all kept) as columns, oldest first: `{k, t, r, y, ySeen, u, load, Kp, Ki, Kd, tau_i, tau_d, twinY, twinU, twinKp, twinKi, twinKd}`, each a `Float64Array` (twin columns are `NaN` when compare is off; pendulum adds `x, theta`) |
 | `sim.metrics` | see below |
 

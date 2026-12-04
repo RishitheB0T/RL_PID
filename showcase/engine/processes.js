@@ -93,7 +93,7 @@ export const PROCESSES = [
       { key: 'mCart', label: 'Cart mass', min: 0.5, max: 2.0, step: 0.1, default: 1.0, unit: 'kg' },
       { key: 'friction', label: 'Cart friction', min: 0, max: 1, step: 0.05, default: 0, unit: 'N·s/m' },
     ],
-    disturbances: { kick: 3, impulse: 5, load: 1 },
+    disturbances: { kick: 3, tap: 30, impulse: 5, load: 1 },
     impulseSeconds: 0.1,
     fixedPid: null, // filled from models/cs4.json (fixed_pid)
     published: null, // filled from models/cs4.json (expected)

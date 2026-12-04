@@ -204,6 +204,14 @@ export class Sim {
     this.event('kick', amount);
   }
 
+  /** Pendulum only: a tap on the pole, its tilt rate jumps by `amount` deg/s. */
+  tap(amount = this.info.disturbances.tap) {
+    if (!this.main.plant.tap) throw new Error(`${this.info.id} has no tap (pendulum only)`);
+    for (const l of this.lanes()) l.plant.tap(amount);
+    this.disturbanceSegment();
+    this.event('tap', amount);
+  }
+
   impulse(amount = this.info.disturbances.impulse, seconds) {
     const sec = seconds ?? this.info.impulseSeconds ?? (this.info.dt >= 1 ? 5 : 0.5);
     this.impulseAmount = amount;
@@ -222,6 +230,7 @@ export class Sim {
     if (typeof type === 'number') return this.kick(type); // disturb(amount) = kick
     if (type === 'kick') return this.kick(amount);
     if (type === 'impulse') return this.impulse(amount);
+    if (type === 'tap') return this.tap(amount);
     if (type === 'load') return this.setLoad(amount ?? this.info.disturbances.load);
     throw new Error(`unknown disturbance "${type}"`);
   }
