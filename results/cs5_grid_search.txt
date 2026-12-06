@@ -1,0 +1,3 @@
+Grid search on the CS5: rotary inverted pendulum (Furuta, QUBE-Servo 2 size) step test (smallest ISE): 68921 gain sets x 21 values of b
+  Best fixed PID      : Kp = 0.01, tau_i = 0.25, tau_d = 0.03, b = 1.00  ->  overshoot 28.1 %, settling 0.60 s, ISE 0.190, IAE 0.192, completed yes
+  Best fixed 2-DOF PID: Kp = 0.01, tau_i = 0.50, tau_d = 0.02, b = 0.90  ->  overshoot 16.5 %, settling 0.24 s, ISE 0.171, IAE 0.123, completed yes
