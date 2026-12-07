@@ -203,3 +203,36 @@ A trained agent can run in two places ([@fig:edgepc]):
 The normal computer is a much faster computer, so it computes one decision faster; the question is what the *whole loop* gains or loses. [@sec:edgepc] measures the computation time on both, measures the normal computer's timing jitter, and simulates every process with the resulting loop latencies to compare setpoint tracking and disturbance rejection.
 
 ![The two ways of running the trained controller: on a normal computer that talks to the process over a USB link (top), and at the edge on the STM32 next to the process (bottom)](figures/edge_vs_pc_arch.png){#fig:edgepc width=95%}
+
+## Contributions: modifications to the reference m-PPO {#sec:contrib}
+
+The reference work [@shuprajhaa] proposed a *modified PPO* (m-PPO) for tuning a PID on unstable processes. It adds four things to standard PPO: action repeat, a modified reward, an early-stopping rule and input normalisation. We kept that framework and changed the parts that limited the result. [@tbl:contrib] compares the two designs. Only the ideas are compared here; the processes, training length and number of seeds are described elsewhere.
+
+| Element | Reference m-PPO [@shuprajhaa] | Our m-PPO (this project) |
+|---|---|---|
+| Inputs to the agent | setpoint, y(t), y(t − 1) | same three inputs |
+| Outputs of the agent | 3: Kp, τi, τd | 3 on CS1–CS3; 4 on the SIMO processes CS4–CS5, adding the setpoint weight b (2-DOF PID) |
+| From output to gains | each output stretched linearly over a fixed range (for example Kp from 0 to 20) | anchor mapping around a starting PID ([@eq:anchor]): output 0 gives exactly that PID |
+| Error term of the reward | small scaled squared error, clipped (code: −min(0.01·e², 5)) | larger scaled squared error plus an overshoot term (−min(10·e² + 100·ov², 5000)) |
+| Bonus in the reward | constant c while \|e\| < 0.01 | same bonus, plus +1 per sample inside the 2 % settling band |
+| Early stopping (run-away) | episode stopped, one negative reward (code: −20) | episode stopped, worst penalty (−5000) for every remaining sample |
+| Starting exploration | PPO default (standard deviation 1) | small (standard deviation 0.2), so the agent tries controllers close to its start |
+| Which trained agent is kept | the agent at the end of a fixed number of training steps | the checkpoint with the best score on separate validation tests, checked every 50,000 steps |
+| Process during training | the nominal process only | on CS4–CS5, a randomly changed process in every episode (domain randomisation [@tobin]) |
+| Network (actor and critic) | 3 hidden layers of 64 tanh units in the paper (the reference code uses 2) | 2 hidden layers of 64 tanh units, small enough for the STM32 (0.49 ms per decision) |
+| Action repeat, input normalisation | used | kept unchanged (new gains every 2 samples; running mean and variance) |
+
+: The reference m-PPO and our modified version {#tbl:contrib}
+
+In plain words, each change does the following:
+
+1. **Anchor mapping.** In the reference design an untrained agent picks random gains from a wide range, and most of them are poor or unstable. In our design the agent's outputs mean "how much to move away from a good starting PID". An untrained agent is therefore already a working controller, and training only has to learn improvements. The same mapping works for every process, so no gain range has to be chosen by hand.
+2. **Stronger error term and overshoot term.** The reference error term is so small and so tightly clipped that a large error and a medium error look almost the same to the agent. Scaling it up lets the agent tell good tracking from bad. The extra overshoot term targets the reference agent's weakest metric.
+3. **Settling-band bonus.** A reward of +1 for every sample inside the 2 % band encourages the output to settle quickly and stay settled, which shortens the settling time.
+4. **Worst-case penalty for running away.** With a small one-time penalty, an agent can learn that crashing early costs less than tracking badly for the rest of the episode. Charging the worst penalty for every remaining sample makes a crash always the worst possible outcome, so the agent never learns to crash on purpose.
+5. **Small starting exploration.** The default exploration noise is as wide as the whole output range, so the agent's first tries are very different controllers that are mostly worse. Smaller noise makes it try small changes around its good starting PID.
+6. **Choosing the agent on validation tests.** RL training does not improve steadily ([@fig:curves]). Keeping the checkpoint that scores best on tests separate from the final step test avoids using a worse, later agent, and avoids tuning on the final test itself.
+7. **Setpoint weight b (SIMO processes).** On CS4 and CS5 most of the overshoot comes from the P term reacting fully to a setpoint jump. A fourth output lets the agent soften that reaction with b, turning the PID into a 2-DOF PID.
+8. **Training on changed processes (SIMO processes).** Changing the masses and lengths in every training episode makes the agent work across a range of processes, not just the nominal one.
+
+The network was kept small on purpose. Two hidden layers of 64 units (about 4,600 numbers) fit easily in the STM32's memory, and one decision takes about 0.5 ms on the chip ([@sec:edge]).
