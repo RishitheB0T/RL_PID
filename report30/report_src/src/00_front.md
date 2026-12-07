@@ -7,7 +7,7 @@ On
 :::
 
 ::: {custom-style="CoverTitle"}
-Edge-Deployed Reinforcement Learning Based Tuning of PID Controller
+Edge-Deployed Reinforcement Learning Based Tuning of PID Controller for Unstable Process
 :::
 
 ::: {custom-style="Cover16"}
@@ -31,7 +31,7 @@ ISHITA SHEKHAWAT (2315012)
 :::
 
 ::: {custom-style="CoverLogo"}
-![](figures/nit_logo_fmt.png){width=1.86in}
+![](figures/nit_logo_fmt.png){width=1.6in}
 :::
 
 ::: {custom-style="Cover16B"}
@@ -49,7 +49,7 @@ December 2026
 ⟦PAGEBREAK⟧
 
 ::: {custom-style="CoverTitle2"}
-Edge-Deployed Reinforcement Learning Based Tuning of PID Controller
+Edge-Deployed Reinforcement Learning Based Tuning of PID Controller for Unstable Process
 :::
 
 ::: {custom-style="Cover14B"}
@@ -128,7 +128,7 @@ December 2026
 
 # Candidate's Declaration {.front}
 
-We hereby declare that the work presented in this project report, entitled **"Edge-Deployed Reinforcement Learning Based Tuning of PID Controller"**, submitted in partial fulfillment of the requirements for the award of the degree of Bachelor of Technology in Electronics & Instrumentation Engineering at the National Institute of Technology Silchar, is an authentic record of our own work carried out during the period from August 2026 to December 2026 under the guidance of Dr. Shuprajhaa T., Assistant Professor, Department of Electronics & Instrumentation Engineering, National Institute of Technology Silchar.
+We hereby declare that the work presented in this project report, entitled **"Edge-Deployed Reinforcement Learning Based Tuning of PID Controller for Unstable Process"**, submitted in partial fulfillment of the requirements for the award of the degree of Bachelor of Technology in Electronics & Instrumentation Engineering at the National Institute of Technology Silchar, is an authentic record of our own work carried out during the period from August 2026 to December 2026 under the guidance of Dr. Shuprajhaa T., Assistant Professor, Department of Electronics & Instrumentation Engineering, National Institute of Technology Silchar.
 
 The matter presented in this report has not been submitted by us for the award of any other degree or diploma of this or any other institute. Wherever the work of others has been used, it has been duly acknowledged and cited in the text.
 
@@ -142,7 +142,7 @@ Place: Silchar
 
 # Supervisor's Certificate {.front}
 
-This is to certify that the project report entitled **"Edge-Deployed Reinforcement Learning Based Tuning of PID Controller"**, submitted by Rishikesh Kallapally (2315007), Vivek Shankar (2315008), Manvendra Kushwaha (2315011) and Ishita Shekhawat (2315012) in partial fulfillment of the requirements for the award of the degree of Bachelor of Technology in Electronics & Instrumentation Engineering, is a record of bona fide work carried out by them under my supervision and guidance. To the best of my knowledge, the matter embodied in this report has not been submitted for the award of any other degree or diploma.
+This is to certify that the project report entitled **"Edge-Deployed Reinforcement Learning Based Tuning of PID Controller for Unstable Process"**, submitted by Rishikesh Kallapally (2315007), Vivek Shankar (2315008), Manvendra Kushwaha (2315011) and Ishita Shekhawat (2315012) in partial fulfillment of the requirements for the award of the degree of Bachelor of Technology in Electronics & Instrumentation Engineering, is a record of bona fide work carried out by them under my supervision and guidance. To the best of my knowledge, the matter embodied in this report has not been submitted for the award of any other degree or diploma.
 
 ⟦SUPERVISOR⟧
 

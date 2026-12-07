@@ -40,7 +40,7 @@ for name in ["Image Caption", "Table Caption", "Caption"]:
     pf.space_before = Pt(4); pf.space_after = Pt(10); pf.line_spacing = 1.15
 for name in ["Source Code", "Verbatim Char"]:
     if name in STY: font(STY[name], 10)
-covers = {"Cover36": (36, True, False, 0, 6), "Cover20": (20, True, False, 0, 12), "CoverTitle": (36, True, False, 6, 18),
+covers = {"Cover36": (36, True, False, 0, 6), "Cover20": (20, True, False, 0, 12), "CoverTitle": (36, True, False, 4, 10),
           "CoverTitle2": (22, True, False, 20, 30), "Cover16": (16, False, False, 0, 8), "Cover14B": (14, True, False, 0, 2),
           "Cover14I": (14, False, True, 8, 2), "Cover14BI": (14, True, True, 0, 2), "Cover16B": (16, True, False, 0, 6),
           "Cover18B": (18, True, False, 0, 6), "CoverLogo": (12, False, False, 14, 14), "SignRight": (12, True, False, 18, 0)}
@@ -48,7 +48,7 @@ for name, (sz, b, i, bef, aft) in covers.items():
     st = d.styles.add_style(name, WD_STYLE_TYPE.PARAGRAPH); st.base_style = STY["Normal"]
     font(st, sz, b, i); pf = st.paragraph_format
     pf.alignment = WD_ALIGN_PARAGRAPH.RIGHT if name == "SignRight" else WD_ALIGN_PARAGRAPH.CENTER
-    pf.space_before = Pt(bef); pf.space_after = Pt(aft); pf.line_spacing = 1.15
+    pf.space_before = Pt(bef); pf.space_after = Pt(aft); pf.line_spacing = 1.0 if name == "CoverTitle" else 1.15
 s = d.sections[0]
 s.page_width, s.page_height = Cm(21.0), Cm(29.7)
 s.left_margin, s.right_margin, s.top_margin, s.bottom_margin = Cm(3.0), Cm(2.0), Cm(2.5), Cm(2.5)
