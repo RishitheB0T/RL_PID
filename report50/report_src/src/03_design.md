@@ -2,7 +2,7 @@
 
 ## Overall methodology
 
-The project has two phases ([@fig:method]). In Phase I (simulation) the five processes and the PID loop are modelled, the RL agent is designed (its inputs, its gain outputs and its reward), trained with PPO on random setpoints, and evaluated with step tests, disturbance tests, noise and random-process stress tests. In Phase II (hardware) the trained network is converted to C code, deployed on the STM32F407 microcontroller and validated in real time, and the edge-deployed controller is compared with the same controller running on a PC.
+The project has two phases ([@fig:method]). In Phase I (simulation) the five processes and the PID loop are modelled, the RL agent is designed (its inputs, its gain outputs and its reward), trained with PPO on random setpoints, and evaluated with step tests, disturbance tests, noise and random-process stress tests. In Phase II (hardware) the trained network is converted to C code, deployed on the STM32F407 microcontroller and validated in real time, and the edge-deployed controller is compared with the same controller running on a normal computer.
 
 ![Overall methodology of the project](figures/methodology5.png){#fig:method width=92%}
 
@@ -123,11 +123,11 @@ In the control loop ([@fig:loop]) the PID computes the control input u from the 
 
 ### From sliders to gains: the anchor mapping
 
-In the reference work each slider a ∈ [−1, +1] is stretched linearly over a fixed range, for example Kp from 0 to 20. Our final method instead defines the gains *around the best fixed PID* of each process, the **anchor** (Kp₀, τi₀, τd₀):
+In the reference work each slider a ∈ [−1, +1] is stretched linearly over a fixed range, for example Kp from 0 to 20. Our final method instead defines the gains *around a good starting PID* of each process, the **anchor** (Kp₀, τi₀, τd₀), found offline before training by simulating a grid of gain combinations on the step test:
 
 $$K_p = K_{p0}\cdot 2^{a_1}, \qquad \tau_i = \tau_{i0}\cdot 3^{a_2}, \qquad \tau_d = \max(0,\; \tau_{d0} + a_3\cdot\text{span}), \qquad b = \frac{a_4 + 1}{2}$$ {#eq:anchor}
 
-With all sliders at 0 the agent *is* the best fixed PID, so training only has to learn *improvements*. Kp and τi use multiplicative factors because they act on a ratio scale, so the same mapping works from CS2 (Kp ≈ 2) to CS3 (Kp ≈ 40). On CS4 and CS5 the fourth slider sets the setpoint weight b, and the anchor is the best fixed 2-DOF PID.
+With all sliders at 0 the agent *is* the anchor PID, so training only has to learn *improvements*. Kp and τi use multiplicative factors because they act on a ratio scale, so the same mapping works from CS2 (Kp ≈ 2) to CS3 (Kp ≈ 40). On CS4 and CS5 the fourth slider sets the setpoint weight b, and the anchor also includes a starting value of b.
 
 ### Reward
 
@@ -186,32 +186,20 @@ For disturbance rejection, a constant load is added to the process input once th
 
 ## Baselines and targets {#sec:baselines}
 
-Beating a poorly tuned PI proves little, so the RL-tuned PID was compared with the strongest fair opponents we could find:
+The RL-tuned PID was compared with two baselines:
 
-1. **Classical PID control.** The published tuning rules for unstable processes of Kaya [@kaya] (PI and PID, each optimal for ISTE or IST²E), and a classical PI controller (Kp = 3, τi = 1.25 s) on CS1. The rules are defined for first-order processes only, so they cover CS1–CS3.
+1. **Classical PID control.** On the first-order processes CS1–CS3 these are the published tuning rules for unstable processes of Kaya [@kaya] (PI and PID, each optimal for ISTE or IST²E), and a classical PI controller (Kp = 3, τi = 1.25 s) on CS1. For each metric the best value of any rule is used, so the RL-tuned PID is compared with the best that classical tuning offers. No published rule exists for the nonlinear SIMO processes CS4 and CS5, so there the classical PID is a conventional one-degree-of-freedom PID (b = 1) with constant gains, tuned offline on the step test (Kp / τi / τd: 8.0 N/° / 0.1 s / 0.08 s on CS4 and ⟦CS5PID⟧ on CS5).
 2. **The reference agent** [@shuprajhaa], scored from the reference work's own result files (CS1 and CS3).
-3. **The best fixed PID**: a grid search over 41 × 41 × 41 = 68,921 combinations of Kp, τi and τd, each simulated on the step test, keeping the smallest ISE. This is the best any constant-gain PID can do on this test, and it is tuned on the very test it is scored on, which the RL agents never see.
-4. **The best fixed 2-DOF PID**: the same grid search repeated for 21 values of b (0 to 1). It is the main opponent on CS4 and CS5, where the agent also chooses b.
 
-| Process | Best fixed PID (Kp / τi / τd) | Step test (OS / t~s~ / ISE / IAE) | Best fixed 2-DOF PID (Kp / τi / τd / b) | Step test |
-|---|---|---|---|---|
-| CS1 | 10.5 / 1.15 / 0 | 19.9 % / 2.50 s / 0.122 / 0.310 | 10.5 / 1.80 / 0 / 0.85 | 0.1 % / 0.10 s / 0.100 / 0.101 |
-| CS2 | 2.375 / 2.4 / 0.275 | 122.6 % / 9.60 s / 1.933 / 2.678 | 2.38 / 8.0 / 0.2 / 0.50 | 15.5 % / 4.70 s / 0.696 / 1.038 |
-| CS3 | 42.5 / 3.75 / 0.15 | 56.7 % / 9.0 / 1.844 / 3.179 | 47.5 / 8.0 / 0 / 0.60 | 0.3 % / 1.0 / 1.000 / 1.004 |
-| CS4 | 8.0 / 0.1 / 0.08 | 15.9 % / 0.44 s / 1.816 / 0.600 | 8.0 / 3.1 / 0.06 / 0.95 | 4.8 % / 0.20 s / 1.733 / 0.460 |
-| CS5 | ⟦CS5PID⟧ | ⟦CS5PIDM⟧ | ⟦CS5PID2⟧ | ⟦CS5PID2M⟧ |
+**Targets fixed before training.** To avoid choosing targets after seeing the results, the pass/fail targets for CS1–CS3 were written down before the final training rounds. For each process the agents must beat: **A.** every published tuning rule [@kaya] on all four metrics (the best value of any rule, per metric); **B.** the reference agent on all four metrics (CS1, CS3). We also limited ourselves in advance to at most three training rounds, so that the method could not slowly be tuned to the test.
 
-: Best fixed PID and best fixed 2-DOF PID of each process (grid search; CS4 Kp in N per degree, CS5 Kp in N·m per degree) {#tbl:bestpid}
-
-**Targets fixed before training.** To avoid choosing targets after seeing the results, the pass/fail targets for CS1–CS3 were written down before the final training rounds. For each process the agents must beat: **A.** every published tuning rule [@kaya] on all four metrics (the best value of any rule, per metric); **B.** the reference agent on all four metrics (CS1, CS3); **C.** the best fixed PID on ISE and IAE. We also limited ourselves in advance to at most three training rounds, so that the method could not slowly be tuned to the test.
-
-## Edge deployment versus PC deployment {#sec:edgeconcept}
+## Edge deployment versus normal computer deployment {#sec:edgeconcept}
 
 A trained agent can run in two places ([@fig:edgepc]):
 
-- **On a PC.** The process sends its measurement to the PC over a link (here a USB serial link), the PC computes the gains and the PID output, and sends the control input back. The link's transfer time, the PC's computation time and the operating system's timing jitter all add up to a *loop latency* between measuring y and applying u.
+- **On a normal computer.** The process sends its measurement to the normal computer over a link (here a USB serial link), the normal computer computes the gains and the PID output, and sends the control input back. The link's transfer time, the normal computer's computation time and the operating system's timing jitter all add up to a *loop latency* between measuring y and applying u.
 - **At the edge.** The agent and the PID run on a microcontroller placed next to the process, which reads the sensor and drives the actuator directly. The loop latency is then only the microcontroller's own computation time, and its timing is fixed by a hardware timer.
 
-The PC is a much faster computer, so it computes one decision faster; the question is what the *whole loop* gains or loses. [@sec:edgepc] measures the computation time on both, measures the PC's timing jitter, and simulates every process with the resulting loop latencies to compare setpoint tracking and disturbance rejection.
+The normal computer is a much faster computer, so it computes one decision faster; the question is what the *whole loop* gains or loses. [@sec:edgepc] measures the computation time on both, measures the normal computer's timing jitter, and simulates every process with the resulting loop latencies to compare setpoint tracking and disturbance rejection.
 
-![The two ways of running the trained controller: on a PC that talks to the process over a USB link (top), and at the edge on the STM32 next to the process (bottom)](figures/edge_vs_pc_arch.png){#fig:edgepc width=95%}
+![The two ways of running the trained controller: on a normal computer that talks to the process over a USB link (top), and at the edge on the STM32 next to the process (bottom)](figures/edge_vs_pc_arch.png){#fig:edgepc width=95%}

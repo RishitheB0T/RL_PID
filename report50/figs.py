@@ -1,13 +1,11 @@
 import json, numpy as np, matplotlib; matplotlib.use("Agg")
-import os
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); HERE = os.path.dirname(os.path.abspath(__file__))
 import matplotlib.pyplot as plt
 plt.rcParams.update({"font.family": "DejaVu Serif", "font.size": 10.5, "axes.spines.top": False, "axes.spines.right": False,
                      "axes.grid": True, "grid.color": "#e6e6e6", "grid.linewidth": 0.8, "axes.edgecolor": "#888888",
                      "axes.titlesize": 11, "legend.frameon": False, "lines.linewidth": 2})
 C = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"]
-FIG = HERE + "/figures/"
-P = json.load(open(HERE + "/pid_vs_rl.json")); E = json.load(open(HERE + "/edge_pc.json"))
+FIG = "/home/user/r50/figures/"
+P = json.load(open("/home/user/work/pid_vs_rl.json")); E = json.load(open("/home/user/work/edge_pc.json"))
 IDS = ["cs1", "cs2", "cs3", "cs4", "cs5"]
 XL = ["CS1\nFOUP", "CS2\nFOUPTD", "CS3\nlead–lag", "CS4\nSIMO (transl.)", "CS5\nSIMO (rotary)"]
 MET = ["Overshoot (%)", "Settling time", "ISE", "IAE"]
@@ -21,28 +19,24 @@ def classical(cid, j):
 
 def save(f, name): f.tight_layout(); f.savefig(FIG + name, dpi=200, facecolor="white"); plt.close(f)
 
-# ---------- 1. PID vs RL: one line graph per metric, 5 processes, normalised to the best fixed PID
+# ---------- 1. classical PID vs RL: one line graph per metric, 5 processes (absolute values)
 f, axs = plt.subplots(2, 2, figsize=(10.5, 7.2))
+UN = ["%", "s; CS3 in samples", "", ""]
 for j, ax in enumerate(axs.flat):
-    off = [1.0, P["cs1"]["dt"], 0, 0][j]
-    def norm(cid, v): return (v + (1.0 if j == 0 else 0)) / (P[cid]["ctrl"]["Best fixed PID"]["m"][j] + (1.0 if j == 0 else 0))
-    cl = [norm(c, classical(c, j)) if c in ("cs1", "cs2", "cs3") else np.nan for c in IDS]
-    pi = [norm("cs1", P["cs1"]["ctrl"]["Classical PI"]["m"][j])] + [np.nan] * 4
-    fx = [1.0] * 5
-    tw = [norm(c, P[c]["ctrl"]["Best fixed 2-DOF PID"]["m"][j]) for c in IDS]
-    rl = [norm(c, P[c]["rl_mean"][j]) for c in IDS]
-    ax.plot(x, cl, "-o", color=C[1], ms=7, label="Classical PID (best published rule)")
-    ax.plot(x[:1], pi[:1], "s", color=C[4], ms=8, label="Classical PI (CS1)")
-    ax.plot(x, fx, "--", color="#777777", lw=1.6, label="Best fixed PID (= 1)")
-    ax.plot(x, tw, "-^", color=C[2], ms=7, label="Best fixed 2-DOF PID")
+    cl = [classical(c, j) for c in IDS]
+    rl = [P[c]["rl_mean"][j] for c in IDS]
+    ax.plot(x, cl, "-s", color=C[1], ms=7, label="Classical PID")
     ax.plot(x, rl, "-o", color=C[0], ms=7, label="RL-tuned PID (ours)")
     ax.set_yscale("log"); ax.set_xticks(x); ax.set_xticklabels(XL, fontsize=8.5)
-    ax.set_title(f"({'abcd'[j]}) {MET[j]} relative to the best fixed PID")
-    ax.set_ylabel("ratio (log scale, lower = better)")
-    for xi, v in zip(x, rl): ax.annotate(f"{v:.2f}", (xi, v), textcoords="offset points", xytext=(0, -14), ha="center", fontsize=8, color="#191919")
+    ax.set_title(f"({'abcd'[j]}) {MET[j]}")
+    ax.set_ylabel(("value" + (f" ({UN[j]})" if UN[j] else "")) + ", log scale")
+    for xi, v, w in zip(x, rl, cl):
+        ax.annotate(f"{v:.3g}", (xi, v), textcoords="offset points", xytext=(0, -14), ha="center", fontsize=8, color="#191919")
+        ax.annotate(f"{w:.3g}", (xi, w), textcoords="offset points", xytext=(0, 7), ha="center", fontsize=8, color="#191919")
+    lo, hi = min(rl + cl), max(rl + cl); ax.set_ylim(lo / 2, hi * 2.2)
 h, l = axs[0, 0].get_legend_handles_labels()
-f.legend(h, l, loc="lower center", ncol=3, fontsize=9.5); f.subplots_adjust(bottom=0.16)
-f.tight_layout(rect=(0, 0.07, 1, 1)); f.savefig(FIG + "pid_rl_lines.png", dpi=200, facecolor="white"); plt.close(f)
+f.legend(h, l, loc="lower center", ncol=2, fontsize=10)
+f.tight_layout(rect=(0, 0.05, 1, 1)); f.savefig(FIG + "pid_rl_lines.png", dpi=200, facecolor="white"); plt.close(f)
 
 # ---------- 2. % improvement of RL over classical PID, 4 metrics, 5 processes, one graph
 f, ax = plt.subplots(figsize=(9, 4.6))
@@ -57,7 +51,7 @@ ax.set_xticks(x); ax.set_xticklabels(XL, fontsize=9); ax.set_xlim(-0.3, 5.1)
 ax.set_ylabel("reduction vs classical PID (%)\n(higher = RL better)")
 ax.legend(loc="lower left", fontsize=9, ncol=2)
 save(f, "pid_rl_improvement.png")
-json.dump(imp, open(HERE + "/improvement.json", "w"))
+json.dump(imp, open("/home/user/work/improvement.json", "w"))
 
 # ---------- 3. step responses, 5 processes
 f, axs = plt.subplots(1, 5, figsize=(14, 3.6))
@@ -65,26 +59,26 @@ TW = {"cs1": 5, "cs2": 15, "cs3": 40, "cs4": 2.0, "cs5": 1.0}
 for ax, c, t in zip(axs, IDS, XL):
     d = P[c]; dt = d["dt"]; w = d["warm"]; st = d["step"]
     def tr(y): y = np.array(y); tt = (np.arange(len(y)) - w) * dt; k = tt <= TW[c]; return tt[k], y[k] / st
-    lab = ("Classical PID (best rule)", None)
     if c in ("cs1", "cs2", "cs3"):
         best = min([k for k in d["ctrl"] if k.startswith("Kaya")], key=lambda k: d["ctrl"][k]["m"][2])
-        ax.plot(*tr(d["ctrl"][best]["y"]), color=C[1], lw=1.6, label="Classical PID (best rule)")
-    ax.plot(*tr(d["ctrl"]["Best fixed PID"]["y"]), "--", color="#777777", lw=1.6, label="Best fixed PID")
+    else:
+        best = "Best fixed PID"
+    ax.plot(*tr(d["ctrl"][best]["y"]), color=C[1], lw=1.6, label="Classical PID")
     ax.plot(*tr(d["ctrl"]["RL agent (shown seed)"]["y"]), color=C[0], lw=2, label="RL-tuned PID")
     ax.axhline(1, color="#bbbbbb", lw=1)
     ax.set_title(t.replace("\n", ": "), fontsize=10); ax.set_xlabel("time (s)" if c != "cs3" else "time (samples)")
     ax.set_ylim(-0.1, 2.6 if c == "cs2" else 1.8)
 axs[0].set_ylabel("output / step size")
-h, l = axs[0].get_legend_handles_labels(); f.legend(h, l, loc="lower center", ncol=3, fontsize=9.5)
+h, l = axs[0].get_legend_handles_labels(); f.legend(h, l, loc="lower center", ncol=2, fontsize=9.5)
 f.tight_layout(rect=(0, 0.08, 1, 1)); f.savefig(FIG + "five_responses.png", dpi=200, facecolor="white"); plt.close(f)
 
 # ---------- 4. CS5 training curve
 import csv
-rows = list(csv.DictReader(open(ROOT + "/runs/cs5/improved_v7b_seed0/validation.csv")))
+rows = list(csv.DictReader(open("/home/user/repo/runs/cs5/improved_v7b_seed0/validation.csv")))
 s = np.array([float(r["steps"]) for r in rows]) / 1e6; sc = np.array([float(r["score"]) for r in rows])
 f, ax = plt.subplots(figsize=(7.5, 3.6))
 ax.plot(s, sc, "-o", color=C[0], ms=5, label="validation score")
-ax.axhline(1, color="#777777", ls="--", lw=1.4); ax.annotate("anchor (best fixed 2-DOF PID) = 1", (0.55, 1.02), fontsize=9, color="#444444")
+ax.axhline(1, color="#777777", ls="--", lw=1.4); ax.annotate("anchor PID (starting gains) = 1", (0.55, 1.02), fontsize=9, color="#444444")
 i = int(np.argmin(sc)); ax.plot(s[i], sc[i], "o", ms=11, mfc="none", mec=C[1], mew=2)
 ax.annotate(f"checkpoint kept: {sc[i]:.3f} at {int(s[i]*1e6):,} steps", (s[i], sc[i]), xytext=(0.12, 0.62), fontsize=9,
             arrowprops=dict(arrowstyle="-", color="#888888"))
@@ -98,9 +92,9 @@ pcx = [E[c]["pc_compute_ms"]["max"] for c in IDS]
 ax.fill_between(x[:4], 0.555, 0.584, color=C[0], alpha=0.25, lw=0)
 ax.plot(x[:4], [0.5695] * 4, "-o", color=C[0], ms=7, label="STM32 edge (measured on board, 555–584 µs)")
 ax.plot(x[3:], [0.5695, 0.5695], ":", color=C[0], lw=2); ax.plot(x[4], 0.5695, "o", mfc="white", mec=C[0], ms=8, mew=2, label="STM32, CS5 (estimate, same network size)")
-ax.plot(x, pcm, "-s", color=C[1], ms=7, label="PC median (measured)")
-ax.plot(x, pcp, "--s", color=C[3], ms=6, label="PC 99th percentile")
-ax.plot(x, pcx, "-.^", color=C[7], ms=7, label="PC worst of 3,000")
+ax.plot(x, pcm, "-s", color=C[1], ms=7, label="Normal computer, median (measured)")
+ax.plot(x, pcp, "--s", color=C[3], ms=6, label="Normal computer, 99th percentile")
+ax.plot(x, pcx, "-.^", color=C[7], ms=7, label="Normal computer, worst of 3,000")
 ax.set_yscale("log"); ax.set_xticks(x); ax.set_xticklabels(XL, fontsize=9)
 ax.set_ylabel("time per decision (ms, log scale)"); ax.legend(fontsize=8.5, loc="upper left", ncol=2)
 ax.set_ylim(0.05, 8)
@@ -117,15 +111,15 @@ for ax, scale, ttl, yl in [(axs[0], [1] * 5, "(a) loop latency", "latency (ms, l
                            (axs[1], dts, "(b) loop latency as a share of the sample time", "latency / sample time (%, log scale)")]:
     k = np.array(scale, float) / (1 if ttl.startswith("(a)") else 100)
     ax.plot(x, np.array(lat_e) / k, "-o", color=C[0], ms=7, label="Edge (STM32)")
-    ax.plot(x, np.array(lat_f) / k, "-s", color=C[1], ms=7, label="PC, USB 2 ms (best case)")
-    ax.plot(x, np.array(lat_s) / k, "-^", color=C[7], ms=7, label="PC, USB 16 ms (typical converter)")
+    ax.plot(x, np.array(lat_f) / k, "-s", color=C[1], ms=7, label="Normal computer, USB 2 ms (best case)")
+    ax.plot(x, np.array(lat_s) / k, "-^", color=C[7], ms=7, label="Normal computer, USB 16 ms (typical converter)")
     ax.set_yscale("log"); ax.set_xticks(x); ax.set_xticklabels(XL, fontsize=8.5); ax.set_title(ttl); ax.set_ylabel(yl)
 axs[1].axhline(100, color="#999999", ls="--", lw=1); axs[1].annotate("one full sample", (0.0, 115), fontsize=8.5, color="#444444")
 axs[0].legend(fontsize=9, loc="center left")
 save(f, "edge_pc_latency.png")
 
 # ---------- 7. setpoint tracking: overshoot and ISE (normalised to zero-latency ideal)
-names = [("edge", "Edge (STM32)", C[0], "-o"), ("pc_usb_fast", "PC, USB 2 ms", C[1], "-s"), ("pc_usb_ftdi", "PC, USB 16 ms", C[7], "-^")]
+names = [("edge", "Edge (STM32)", C[0], "-o"), ("pc_usb_fast", "Normal computer, USB 2 ms", C[1], "-s"), ("pc_usb_ftdi", "Normal computer, USB 16 ms", C[7], "-^")]
 f, axs = plt.subplots(1, 2, figsize=(12, 4.5))
 for n, lab, col, st in names:
     axs[0].plot(x, [E[c][n]["track"][0] for c in IDS], st, color=col, ms=7, label=lab)

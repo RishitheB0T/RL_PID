@@ -8,7 +8,7 @@ The problem is sharpest for **open-loop unstable processes**, whose output grows
 
 Reinforcement learning (RL) offers a different idea: an *agent* watches the loop and keeps re-choosing the gains while it runs, having learned how to do so by practising on a simulation [@sutton]. Our guide, Dr. Shuprajhaa T., with Sujit and Srinivasan, showed that this works for unstable processes [@shuprajhaa]. That work is the starting point of this project. In this report it is called the **reference work**, and its trained agent the **reference agent**.
 
-A learned controller is only useful in practice if it can run where the process is: on a small, low-cost microcontroller placed beside the plant, an *edge device* [@shi_edge; @tflm]. The alternative, a PC that receives the measurement over a cable or a network, computes the control input and sends it back, puts a communication link inside the feedback loop. The delay and timing jitter of that link are known to degrade, and can even destabilise, a feedback loop [@zhang_ncs]. This project therefore covers both the learning method and its deployment on an edge device, and compares the edge-deployed controller with the same controller running on a PC.
+A learned controller is only useful in practice if it can run where the process is: on a small, low-cost microcontroller placed beside the plant, an *edge device* [@shi_edge; @tflm]. The alternative, a normal computer that receives the measurement over a cable or a network, computes the control input and sends it back, puts a communication link inside the feedback loop. The delay and timing jitter of that link are known to degrade, and can even destabilise, a feedback loop [@zhang_ncs]. This project therefore covers both the learning method and its deployment on an edge device, and compares the edge-deployed controller with the same controller running on a normal computer.
 
 ## Literature survey {#sec:lit}
 
@@ -31,7 +31,7 @@ A learned controller is only useful in practice if it can run where the process 
 
 : Literature survey of RL-based PID tuning, unstable benchmarks and edge deployment {#tbl:lit}
 
-Three observations from the literature shaped this project. First, most RL-tuned PID studies use stable processes or robots; unstable processes, where a bad gain choice ends the run, are covered mainly by the reference work. Second, the RL results are usually compared with a hand-tuned or classical PID, not with the best fixed PID that is possible for the same test, which makes the size of the improvement hard to judge. Third, most studies stop at simulation or run the learned controller on a PC; measured timing of a learned PID on a low-cost microcontroller, and a comparison with PC-based execution, is rarely reported.
+Three observations from the literature shaped this project. First, most RL-tuned PID studies use stable processes or robots; unstable processes, where a bad gain choice ends the run, are covered mainly by the reference work. Second, the RL results are usually compared with a hand-tuned PID whose tuning is not stated, which makes the size of the improvement hard to judge; a comparison with published classical tuning rules is clearer. Third, most studies stop at simulation or run the learned controller on a normal computer; measured timing of a learned PID on a low-cost microcontroller, and a comparison with normal computer-based execution, is rarely reported.
 
 ## Open-loop unstable processes
 
@@ -48,7 +48,7 @@ Mechanical systems that must be balanced, such as an upright pendulum driven by 
 
 ## Classical tuning for unstable processes
 
-Many tuning formulas exist for stable processes, such as Ziegler–Nichols [@zn], Cohen–Coon [@cohen] and internal model control [@rivera]. For unstable processes with time delay, K·e^−θs^/(Ts − 1), Kaya [@kaya] published simple closed-form PI and PID rules, each fitted to minimise one of two error criteria (ISTE and IST²E). We implemented all four rules; an automatic test checks that they reproduce the worked examples of [@kaya] to within 0.4 %. In this report these rules, together with a classical PI controller, form the **classical PID** baselines. A grid-searched best fixed PID ([@sec:baselines]) is used as the strongest possible fixed-gain baseline.
+Many tuning formulas exist for stable processes, such as Ziegler–Nichols [@zn], Cohen–Coon [@cohen] and internal model control [@rivera]. For unstable processes with time delay, K·e^−θs^/(Ts − 1), Kaya [@kaya] published simple closed-form PI and PID rules, each fitted to minimise one of two error criteria (ISTE and IST²E). We implemented all four rules; an automatic test checks that they reproduce the worked examples of [@kaya] to within 0.4 %. In this report these rules, together with a classical PI controller, form the **classical PID** baselines.
 
 ## Reinforcement learning and PPO
 
@@ -67,9 +67,9 @@ Scored with the metrics of this project from the reference work's own result fil
 The reference agent controls the unstable processes, but still overshoots strongly (57.8 % on the simplest process and 99.7 % on the hardest) and was compared mainly with a classical PID. Its behaviour with time delay, on nonlinear SIMO processes and on embedded hardware was not studied. This project therefore asks:
 
 1. Can the reference method be reproduced, and can it be made clearly better, with a measured reason for every change?
-2. Does the improved RL-tuned PID beat classical PID tuning, and the best possible fixed PID, on unstable processes of increasing difficulty, including time delay and nonlinear SIMO dynamics?
-3. Can the trained controller run in real time on a low-cost microcontroller with exactly the same results, and what does running it at the edge gain over running it on a PC in terms of computation time, latency, setpoint tracking and disturbance rejection?
+2. Does the improved RL-tuned PID beat classical PID tuning on unstable processes of increasing difficulty, including time delay and nonlinear SIMO dynamics?
+3. Can the trained controller run in real time on a low-cost microcontroller with exactly the same results, and what does running it at the edge gain over running it on a normal computer in terms of computation time, latency, setpoint tracking and disturbance rejection?
 
 ## Organisation of the report
 
-Chapter 2 states the motivation and objectives. Chapter 3 presents the concept design and methodology: the PID, the five process models, the RL agent and its training, the metrics, the baselines and the edge-versus-PC concept. Chapter 4 describes the experiments and the work done: the software set-up, the step-by-step development of the agent, the training on the two SIMO processes, the deployment on the STM32 microcontroller and the PC-based set-up used for comparison. Chapter 5 presents and discusses the results: classical PID versus RL-tuned PID on each process, combined five-process comparisons, robustness, and edge versus PC. Chapter 6 concludes the report and gives the scope for future work.
+Chapter 2 states the motivation and objectives. Chapter 3 presents the concept design and methodology: the PID, the five process models, the RL agent and its training, the metrics, the baselines and the edge-versus-computer concept. Chapter 4 describes the experiments and the work done: the software set-up, the step-by-step development of the agent, the training on the two SIMO processes, the deployment on the STM32 microcontroller and the normal computer-based set-up used for comparison. Chapter 5 presents and discusses the results: classical PID versus RL-tuned PID on each process, combined five-process comparisons, robustness, and edge versus normal computer. Chapter 6 concludes the report and gives the scope for future work.
