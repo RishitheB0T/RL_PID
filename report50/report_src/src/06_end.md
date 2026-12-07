@@ -21,7 +21,7 @@ This project reproduced the RL-tuned PID of our guide, Dr. Shuprajhaa T., and co
 
 ## Time frame of the project
 
-The project spans the 7th semester (August–December 2026) and the 8th semester (January–May 2027) ([@fig:time]). Modelling, training and evaluation are complete, and edge deployment and the edge-versus-computer comparison were completed in December 2026. Real-time validation on a laboratory process and the final analysis are planned for the 8th semester.
+The project was carried out in the 7th semester, August–December 2026 ([@fig:time]). Process modelling, agent design, training and evaluation, edge deployment on the microcontroller and the edge-versus-computer comparison were all completed in this period.
 
 ![Time frame of the project](figures/timeframe.png){#fig:time width=82%}
 
