@@ -69,3 +69,30 @@ for i, (t, s) in enumerate(items):
     if i < 4: ax.annotate("", xy=(x + 2.17, 1.3), xytext=(x + 1.97, 1.3), arrowprops=dict(arrowstyle="-|>", color=navy, lw=1.4))
 plt.tight_layout(); plt.savefig("figures/edge_flow.png", facecolor="white"); plt.close()
 print("ok")
+
+# ---------- training loop (redrawn so every label fits inside its box)
+from matplotlib.patches import FancyBboxPatch
+fig, ax = plt.subplots(figsize=(10, 3.85), dpi=220); ax.set_xlim(0, 10); ax.set_ylim(0, 3.85); ax.axis("off")
+def rbox(x, y, w, h, ec, fc, lw=1.6):
+    ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0,rounding_size=0.12", ec=ec, fc=fc, lw=lw))
+RED, BLU, GRY, YEL = "#C8562E", "#2F6DB5", "#8E9BB5", "#D8931F"
+rbox(1.5, 3.12, 7.0, 0.58, YEL, "#FDF3E1")
+ax.text(5.0, 3.41, "Repeat: collect 2,048 agent steps → update (10 passes)", ha="center", va="center", fontsize=10.5, color="#9A5D00", fontweight="bold")
+rbox(0.1, 1.0, 3.25, 1.6, RED, "#FAECE6")
+ax.text(1.72, 2.25, "Simulation environment", ha="center", fontsize=11.5, color=RED, fontweight="bold")
+for i, t in enumerate(["Process + PID + reward", "3 random setpoints per episode", "Episode ends if |y| > 100"]):
+    ax.text(1.72, 1.95 - 0.27 * i, t, ha="center", fontsize=9.5, color="#555555")
+rbox(4.0, 1.85, 2.0, 1.1, GRY, "white")
+ax.text(5.0, 2.62, "Normalisation", ha="center", fontsize=11.5, color="#1F3A5F", fontweight="bold")
+ax.text(5.0, 2.33, "Scales inputs", ha="center", fontsize=9.5, color="#555555"); ax.text(5.0, 2.07, "and rewards", ha="center", fontsize=9.5, color="#555555")
+rbox(6.6, 1.0, 3.3, 1.6, BLU, "#E8F0FA")
+ax.text(8.25, 2.25, "PPO agent", ha="center", fontsize=11.5, color=BLU, fontweight="bold")
+for i, t in enumerate(["Actor: selects Kp, τi, τd", "Critic: estimates future reward", "Clipped policy updates"]):
+    ax.text(8.25, 1.95 - 0.27 * i, t, ha="center", fontsize=9.5, color="#555555")
+kw = dict(arrowstyle="-|>", lw=1.6, color="#1F3A5F", mutation_scale=14)
+ax.annotate("", xy=(4.0, 2.2), xytext=(3.38, 2.2), arrowprops=kw); ax.text(3.69, 2.3, "state,\nreward", ha="center", fontsize=8, color="#666666")
+ax.annotate("", xy=(6.6, 2.4), xytext=(6.0, 2.4), arrowprops=kw); ax.text(6.3, 2.5, "scaled", ha="center", fontsize=8.5, color="#666666")
+ax.plot([8.25, 8.25, 1.75], [1.0, 0.3, 0.3], color=BLU, lw=1.8)
+ax.annotate("", xy=(1.75, 1.0), xytext=(1.75, 0.3), arrowprops=dict(arrowstyle="-|>", lw=1.8, color=BLU, mutation_scale=14))
+ax.text(5.0, 0.42, "action: 3 values in [−1, 1]  →  Kp, τi, τd", ha="center", fontsize=10, color=BLU)
+plt.savefig("figures/training_loop.png", facecolor="white", bbox_inches="tight", pad_inches=0.1); plt.close()
