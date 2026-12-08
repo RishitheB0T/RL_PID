@@ -229,15 +229,31 @@ body(s, [
 # =====================================================================
 # Literature survey
 # =====================================================================
-s = new_slide("Literature Survey/Background Study",
-    "Most RL-PID work uses stable processes or robots, compares with an unstated hand-tuned PID, and stops at simulation.")
+s = new_slide("Literature Survey (1/2): PID Tuning and RL for Control",
+    "Classical rules give one fixed set of gains; RL can learn to change them, but results vary with the training seed.")
 body(s, [
-    f"m-PPO tunes a PID online for open-loop unstable processes; starting point of this work {c('shuprajhaa')}",
-    f"Deep actor–critic RL tunes PIDs of mobile robots in real time {c('carlucho20')}; RL for autonomous PID tuning in process control {c('dogru')}",
-    f"PID as the RL policy, implementable on a PLC {c('lawrence')}; stability-preserving RL tuning {c('lakhani')}",
-    f"Closed-form PI/PID rules for unstable processes with delay {c('kaya')}",
-    "**Gap:** unstable processes rarely studied; weak baselines; measured timing of a learned PID on a low-cost microcontroller, versus a normal computer, rarely reported",
-], size=20)
+    f"**Classical PID:** gains from simple rules; mature, but tuned for one operating point {c('astrom')}",
+    f"**Unstable processes:** a PID must first stabilise the loop; with time delay the stable gain range is narrow",
+    (1, f"Optimal-criterion tuning for integral and unstable processes {c('visioli')}"),
+    (1, f"Closed-form PI/PID rules for unstable processes with delay; our classical PID baseline {c('kaya')}"),
+    (1, "Limit: one fixed gain set, a compromise between fast rise and low overshoot"),
+    f"**RL for control:** learning control on the cart-and-pole benchmark {c('barto')}; PPO, a stable and simple policy-gradient method {c('schulman')}",
+    f"Deep RL results change a lot with the random seed, so report several trained agents {c('henderson')}",
+], size=21)
+
+s = new_slide("Literature Survey (2/2): RL-PID Tuning and Edge",
+    "Most RL-PID work uses stable processes or robots, compares with an unstated PID, and stops at simulation.")
+body(s, [
+    f"**RL-based PID tuning:**",
+    (1, f"m-PPO tunes a PID online for open-loop unstable processes; starting point of this work {c('shuprajhaa')}"),
+    (1, f"Deep actor–critic PID tuning for mobile robots {c('carlucho20')}; autonomous PID tuning in process control {c('dogru')}"),
+    (1, f"PID as the RL policy, runs on a PLC {c('lawrence')}; stability-preserving RL tuning {c('lakhani')}"),
+    f"**Edge and networked control:** network delay and jitter can destabilise a loop {c('zhang_ncs')}; edge computing cuts latency {c('shi_edge')}; neural networks on microcontrollers {c('tflm')}",
+    "**Research gap:**",
+    (1, "Unstable processes rarely studied with RL-PID"),
+    (1, "Weak baselines: PID tuning often not stated"),
+    (1, "Measured timing of a learned PID on a low-cost microcontroller, versus a normal computer, rarely reported"),
+], size=21)
 
 # =====================================================================
 # Motivation and objectives
@@ -456,7 +472,7 @@ body(s, [
 # =====================================================================
 def plain(ref):
     return ref.replace("*", "")
-per = 7
+per = 8
 chunks = [order[i:i + per] for i in range(0, len(order), per)]
 for k, chunk in enumerate(chunks):
     s = new_slide("References" if k == 0 else "References (contd.)")
@@ -466,8 +482,8 @@ for k, chunk in enumerate(chunks):
     for i, key in enumerate(chunk):
         n = order.index(key) + 1
         p = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
-        p.space_after = Pt(6)
-        runs_into(p, f"[{n}]  {plain(REFS[key])}", 20)
+        p.space_after = Pt(4)
+        runs_into(p, f"[{n}]  {plain(REFS[key])}", 18)
 
 s = new_slide("Thank You")
 drop_body(s)
