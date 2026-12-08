@@ -217,72 +217,40 @@ for p in list(tp.text_frame.paragraphs):
 # Introduction
 # =====================================================================
 s = new_slide("Introduction",
-    "A PID has three knobs set once. An unstable process runs away on its own, so poor knobs mean the output escapes.")
+    "A PID has three knobs set once; an unstable process runs away if they are wrong. We let a trained agent re-tune them and run it on a chip beside the plant.")
 body(s, [
-    f"A **PID controller** keeps an output (temperature, level, angle) at a wanted value, the setpoint, using three gains: Kp, Ki and Kd {c('astrom')}",
-    "The gains are normally tuned once, for one operating point, and then left fixed",
-    f"An **open-loop unstable process** runs away on its own if nobody acts on it; a poorly tuned PID lets the output escape {c('ogata')}",
-    f"Published tuning rules for unstable processes give one fixed set of gains for one model {c('kaya')}",
-    f"**Reinforcement learning (RL):** an agent learns by trial and error on a simulation, guided by a reward {c('sutton')}; our guide's m-PPO work showed it can re-tune a PID online for unstable processes {c('shuprajhaa')}",
-], h=5.4)
-
-s = new_slide("Introduction: Edge Deployment",
-    "Edge = the controller runs on a small chip beside the plant, so no cable or operating system sits inside the loop.")
-body(s, [
-    f"**Edge computing:** compute next to where the data are produced, not on a distant computer {c('shi_edge')}",
-    "For control, the edge device is a **microcontroller** beside the plant: it reads the sensor, computes the input and drives the actuator itself",
-    f"No communication link in the loop, and a hardware timer keeps the sampling exact; link delay and jitter can destabilise a loop {c('zhang_ncs')}",
-    "Cheap, small and low-power, but limited memory and speed, so the learned controller must be small",
-    f"Small neural networks can run on microcontrollers {c('tflm')}; here the agent runs in C on an **STM32F407** (168 MHz)",
-])
+    f"A **PID controller** keeps an output at its setpoint with three gains, normally tuned once and left fixed {c('astrom')}",
+    f"On an **open-loop unstable process** the output runs away on its own; published rules give one fixed set of gains for one model {c('kaya')}",
+    f"**Reinforcement learning:** an agent learns by trial and error on a simulation; our guide's m-PPO re-tunes a PID online for unstable processes {c('shuprajhaa')}",
+    f"**Edge deployment:** run the controller on a microcontroller beside the plant {c('shi_edge')}, so no communication link, whose delay and jitter can destabilise a loop {c('zhang_ncs')}, sits inside the loop",
+    f"Small networks can run on microcontrollers {c('tflm')}; here the agent runs in C on an **STM32F407** (168 MHz)",
+], size=20)
 
 # =====================================================================
 # Literature survey
 # =====================================================================
 s = new_slide("Literature Survey/Background Study",
-    "Most RL-PID work uses stable processes or robots; only the m-PPO work targets unstable processes.")
+    "Most RL-PID work uses stable processes or robots, compares with an unstated hand-tuned PID, and stops at simulation.")
 body(s, [
-    f"Shuprajhaa et al. 2022 {c('shuprajhaa')}: modified PPO (m-PPO) tunes a PID online for open-loop unstable processes; starting point of this project",
-    f"Carlucho et al. 2017, 2020 {c('carlucho17', 'carlucho20')}: Q-learning and deep actor–critic RL tune PIDs of mobile robots in real time",
-    f"Dogru et al. 2022 {c('dogru')}: RL for autonomous PID tuning in process control",
-    f"Lawrence et al. 2022 {c('lawrence')}: the PID itself is the RL policy, implementable on a PLC",
-    f"Lakhani et al. 2022 {c('lakhani')}: PID tuning that stays stable while the agent learns",
-    f"Analytical tuning rules 2017 {c('kaya')}: closed-form PI/PID rules for unstable processes with delay (ISTE, IST²E)",
-], size=20)
-
-s = new_slide("Literature Survey: Benchmarks, Edge and Research Gap",
-    "Three gaps: unstable processes are rare, comparisons are weak, and hardware timing is rarely measured.")
-body(s, [
-    f"Barto et al. 1983 {c('barto')} and Furuta et al. 1992 {c('furuta')}: translational and rotary unstable mechanical benchmarks",
-    f"Zhang et al. 2001 {c('zhang_ncs')}: network delay and jitter can destabilise feedback; Shi et al. 2016 {c('shi_edge')}: edge computing cuts latency",
-    "**Research gap:**",
-    (1, "Unstable processes, where a bad gain ends the run, are rarely studied with RL"),
-    (1, "RL is usually compared with a hand-tuned PID of unstated tuning"),
-    (1, "Measured timing of a learned PID on a low-cost microcontroller, against a normal computer, is rarely reported"),
+    f"m-PPO tunes a PID online for open-loop unstable processes; starting point of this work {c('shuprajhaa')}",
+    f"Deep actor–critic RL tunes PIDs of mobile robots in real time {c('carlucho20')}; RL for autonomous PID tuning in process control {c('dogru')}",
+    f"PID as the RL policy, implementable on a PLC {c('lawrence')}; stability-preserving RL tuning {c('lakhani')}",
+    f"Closed-form PI/PID rules for unstable processes with delay {c('kaya')}",
+    "**Gap:** unstable processes rarely studied; weak baselines; measured timing of a learned PID on a low-cost microcontroller, versus a normal computer, rarely reported",
 ], size=20)
 
 # =====================================================================
 # Motivation and objectives
 # =====================================================================
 s = new_slide("Motivation and Objective",
-    "Fixed gains cannot adapt; the gain must be real and explainable; the controller must run where the process is.")
+    "Fixed gains cannot adapt, the gain must be real, and the controller must run where the process is.")
 body(s, [
-    "**Fixed gains cannot adapt:** a PID tuned for one point is a compromise elsewhere; on an unstable process this can cost the whole run",
-    "**The improvement must be real:** beat a properly tuned classical PID, over several trained agents, with a measured reason for every change",
-    "**The controller must run where the process is:** on a normal computer, link delay and jitter enter the loop; an edge device removes them but has little memory",
-])
-
-s = new_slide("Objectives")
-body(s, [
-    "1. Design and train an RL agent, based on m-PPO, that re-tunes a PID online and tracks setpoints better than classical PID on five unstable processes, from a first-order process to two nonlinear SIMO processes",
-    "2. Deploy the trained RL-tuned PID on a low-cost STM32F407 microcontroller, running in real time with results identical to the simulation",
-    "3. Compare the proposed edge-deployed RL-PID with the computer-based RL-PID and the classical PID in computation time, loop latency, setpoint tracking and disturbance rejection",
-], size=22, space=14)
-for p in s.placeholders:
-    if p.placeholder_format.idx == 1:
-        pPr = None
-        for para in p.text_frame.paragraphs:
-            para._p.get_or_add_pPr().insert(0, para._p.makeelement('{http://schemas.openxmlformats.org/drawingml/2006/main}buNone', {}))
+    "**Motivation:** fixed gains are a compromise away from their operating point; on an unstable process this can cost the whole run, and a computer-based loop adds link delay and jitter",
+    "**Objectives:**",
+    (1, "Design and train an RL agent (based on m-PPO) that re-tunes a PID online and tracks better than classical PID on five unstable processes"),
+    (1, "Deploy it on an STM32F407 microcontroller in real time, matching the simulation"),
+    (1, "Compare the edge-deployed RL-PID with the computer-based RL-PID and the classical PID"),
+], size=20)
 
 # =====================================================================
 # Methodology
@@ -299,18 +267,6 @@ body(s, [
     "Compare edge-deployed and computer-based execution",
 ], x=5.3, y=1.5, w=7.4, h=5.0, size=20)
 
-s = new_slide("Methodology: The PID Controller",
-    "Error is setpoint minus output. P reacts to the error now, I to the past error, D to how fast the output moves.")
-body(s, [
-    "Discrete PID with setpoint weight b (b < 1 gives a two-degree-of-freedom PID):",
-    (1, "u = Kp·(b·r − y) + Ki·Σe·Δt − Kd·Δy/Δt,   Ki = Kp/(τi + 0.01),   Kd = Kp·τd"),
-    "Positional form: gains can change at any sample",
-    "Derivative on the measurement: no kick when the setpoint jumps",
-    "Anti-windup: integral clamped to the actuator range",
-    "Output limits: ±100 (CS1–CS3), ±10 N (CS4), ±0.05 N·m (CS5)",
-    "Works on arrays of gains: a 68,921-point grid search takes seconds",
-], size=20)
-
 s = new_slide("Methodology: Control Loop and Observation",
     "The agent never drives the process directly; it only re-tunes the PID every two samples.")
 end = figure(s, "loop_diagram.png", "Control loop with the RL agent re-tuning the PID every two samples", 0.9, 1.3, 7.0, 2.95, cap_h=0.8)
@@ -320,7 +276,7 @@ body(s, [
     "Inputs normalised by running mean and variance (VecNormalize), frozen after training",
 ], x=8.1, y=1.4, w=4.6, h=5.2, size=20)
 
-s = new_slide("Methodology: Anchor Mapping and Reward",
+s = new_slide("Methodology: Anchor Mapping, Reward and Our Changes",
     "The sliders move the gains around a good starting PID; the reward punishes error, overshoot and crashes.")
 body(s, [
     "**Anchor mapping** around a starting PID (Kp₀, τi₀, τd₀) found by offline grid search:",
@@ -330,6 +286,7 @@ body(s, [
     (1, "r = −min(10e² + 100·ov², 5000) + bonus"),
     (1, "bonus ≈ 2 − |e| while |e| ≤ 0.01, plus 1 per sample inside the 2 % band"),
     (1, "Run-away: −5000 for every remaining sample, so a crash is always the worst outcome"),
+    "**Other changes to m-PPO:** exploration std 0.2; checkpoint chosen on validation tests; on SIMO processes a setpoint-weight output b and a random process in every episode",
 ], size=20)
 
 s = new_slide("Methodology: Actor–Critic Neural Network",
@@ -374,17 +331,6 @@ body(s, [
     "Edge loop latency = 0.584 ms (measured on the chip)",
     "Each process simulated with these latencies",
 ], x=8.4, y=1.4, w=4.4, h=5.3, size=20)
-
-s = new_slide("Contributions: Modifications to m-PPO",
-    "Each change has a measured reason; the framework of m-PPO is kept.")
-body(s, [
-    "**Anchor mapping:** outputs move the gains around a good starting PID; no hand-chosen ranges",
-    "**Stronger error term + overshoot term:** the agent can tell good tracking from bad",
-    "**Settling-band bonus:** +1 per sample inside the 2 % band",
-    "**Worst-case crash penalty:** −5000 per remaining sample; crashing is never worth it",
-    "**Small starting exploration (std 0.2)** and **checkpoint chosen on validation tests**",
-    f"**SIMO processes:** setpoint weight b as a 4th output; random process in every episode {c('tobin')}",
-], size=20)
 
 # =====================================================================
 # Work done
@@ -448,24 +394,11 @@ for cid, ttl, tu, rows, notes in PROCS:
           [["Controller", "OS (%)", f"tₛ ({tu})", "ISE", "IAE", "Peak after dist.", "IAE after dist."]] + rows,
           0.9, 1.3, [4.2, 1.15, 1.35, 1.1, 1.1, 1.6, 1.6], size=16, row_h=0.4)
     figure(s, f"{cid}_bars.png", f"{cid.upper()}: the three controllers on each metric", 0.9, 3.55, 11.5, 2.9, cap_h=0.5)
-    s = new_slide(f"Work Done: {ttl} – Responses")
-    figure(s, f"{cid}_responses.png", f"{cid.upper()}: (a) setpoint step, (b) disturbance step", 1.4, 1.3, 10.5, 3.55, cap_h=0.5)
-    body(s, notes, y=5.4, h=1.6, size=18, space=2)
+    s.notes_slide.notes_text_frame.text = " ".join(notes)
 
 # =====================================================================
 # Results & discussion
 # =====================================================================
-s = new_slide("Results & Discussion: Tracking and Disturbance",
-    "Better setpoint tracking everywhere; the classical PID is better at removing a constant disturbance on CS2–CS5.")
-body(s, [
-    "**Setpoint tracking:** the edge RL-PID beats the classical PID on all five processes",
-    (1, "Overshoot: 26.2→15.7 %, 177→83 %, 134→25 %, 16.9→0 %, 29.7→9.3 %"),
-    (1, "Settling 19–50 % faster; ISE −19 to −65 % (first-order), −1 to −12 % (SIMO, actuator-limited)"),
-    "**Disturbance rejection:** RL-PID better only on CS1",
-    (1, "On CS2–CS5 the classical PID returns to the setpoint faster"),
-    (1, "Reason: agents trained only on setpoint changes, never on disturbances"),
-], size=20)
-
 s = new_slide("Results & Discussion: Edge Deployment on the STM32F407")
 table(s, "On-chip start-up step tests", [
     ["Process", "On chip (OS / ISE)", "Python"],
@@ -483,20 +416,14 @@ table(s, "Measured timing and size on the board", [
 ], 7.0, 1.3, [3.7, 2.1], size=16, row_h=0.4, cap_w=5.8)
 figure(s, "stm32_live_loop.png", "Live loop read from the chip over the debug link (CS1)", 4.2, 4.0, 4.6, 2.35, cap_h=0.5)
 
-s = new_slide("Results & Discussion: Computation Time",
-    "The computer is 3–5 times faster per decision, but both are far inside the sample time.")
-figure(s, "compute_bars.png", "Time per decision: STM32 and normal computer (median of 3,000 calls); CS5 STM32 estimated", 1.6, 1.3, 9.6, 4.4, cap_h=0.8)
-textbox(s, 0.9, 6.45, 11.6, 0.6, "Edge decision uses at most 5.8 % of the shortest sample; its timing is steady (555–584 µs)", size=20)
-
-s = new_slide("Results & Discussion: Loop Latency",
-    "Measured against each sample time, the computer loop spends up to 163 % of a sample waiting.")
-figure(s, "latency_bars.png", "Loop latency as a share of each sample time (log scale)", 0.9, 1.3, 7.4, 3.45, cap_h=0.5)
+s = new_slide("Results & Discussion: Computation Time and Loop Latency",
+    "The computer computes 3–5 times faster, but its loop latency is 4–28 times longer and on CS5 exceeds a whole sample.")
+figure(s, "compute_bars.png", "Time per decision (median; CS5 STM32 estimated)", 0.6, 1.3, 6.0, 2.8, cap_h=0.5)
+figure(s, "latency_bars.png", "Loop latency as a share of the sample time", 6.8, 1.3, 6.0, 2.8, cap_h=0.5)
 body(s, [
-    "Edge: ≈ 0.58 ms, at most 6 % of a sample",
-    "Computer: ≈ 2.3 ms (best case) to 16.3 ms (typical)",
-    "Typical link: 81 % of a sample on CS4, 163 % on CS5",
-    "One OS wake-up 31.5 ms late in 3,000; the chip lost no sample",
-], x=8.5, y=1.4, w=4.3, h=5.3, size=20)
+    "STM32: 555–584 µs per decision, steady; at most 5.8 % of the shortest sample",
+    "Computer loop: ≈ 2.3 ms (best-case USB) to 16.3 ms (typical); 81 % of a sample on CS4, 163 % on CS5",
+], y=4.8, h=1.9, size=20)
 
 s = new_slide("Results & Discussion: Online Gain Adaptation",
     "The agent changes mostly the integral time: weak integral while rising, strong near the setpoint.")
@@ -506,22 +433,13 @@ body(s, [
     "A gain schedule inside one response, which a fixed PID cannot do",
 ], y=5.35, h=1.6, size=20)
 
-s = new_slide("Results & Discussion: Discussion and Limitations")
-body(s, [
-    "A small RL agent re-tuning a PID online tracks better than classical PID on all five unstable processes",
-    "Simple choices made it work: crash = worst outcome, search around a good PID, small exploration, validation checkpoint",
-    "Where the controller runs matters more than processor speed: fast SIMO processes need the edge loop",
-    "**Limitations:** trained only on setpoint changes (slower disturbance recovery); CS5 one seed and board timing estimated; plants simulated on the chip; USB delays assumed",
-], size=20)
-
 # =====================================================================
 # Conclusion and future scope
 # =====================================================================
 s = new_slide("Conclusion")
 body(s, [
     "RL-PID lowers overshoot on every process (e.g. 134 → 25 % lead–lag, 16.9 → 0 % translational SIMO) and settles 19–50 % faster",
-    "Same recipe works on both nonlinear SIMO processes; robust in 200-process Monte Carlo tests",
-    "Classical PID still rejects disturbances faster on four of five processes",
+    "Classical PID still rejects disturbances faster on CS2–CS5, because the agents were never trained on disturbances",
     "Four agents run together on the STM32F407 (109 KB flash) at 0.56–0.58 ms per decision, matching Python exactly",
     "Edge loop latency is 4–28× lower than a computer over USB; on fast processes the computer loop oscillates or loses control",
 ], size=20)
@@ -530,8 +448,7 @@ s = new_slide("Future Scope")
 body(s, [
     "Connect the STM32 to a real unstable laboratory plant and measure the link instead of assuming it",
     "Add disturbances, downward steps and a range of delays to training",
-    "Setpoint weight b as a fourth output on CS1–CS3",
-    "More seeds and on-board timing for CS5; a second loop for arm or carriage position",
+    "Setpoint weight b on CS1–CS3; more seeds and on-board timing for CS5",
     "Fixed-point or pruned networks for cheaper microcontrollers; several loops from one chip",
 ])
 # =====================================================================
