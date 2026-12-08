@@ -90,8 +90,4 @@ The honest weakness of the proposed controller is disturbance rejection on CS2�
 
 ## Limitations
 
-1. The agents were trained and validated only on setpoint changes; disturbances and steps down were not part of training, and the classical PID rejects a disturbance faster on CS2–CS5.
-2. On CS2 the classical PID keeps working over a wider range of time delays, because delays above 0.4 s were not part of the agents' training.
-3. CS5 was trained with one seed, so its seed-to-seed spread is not known, and its decision time on the board is an estimate.
-4. The controller runs on real hardware, but it controls processes simulated on the same chip, not a physical plant.
-5. The USB link delays of the computer-based RL-PID (2 ms and 16 ms) are stated assumptions, and the normal computer timing was measured on one Linux machine.
+The agents were trained only on setpoint changes, so the classical PID rejects disturbances faster on CS2–CS5 and copes with longer delays on CS2; CS5 was trained with a single seed and its board timing is estimated; the processes are simulated on the chip rather than physical plants; and the USB link delays of the computer-based RL-PID are assumptions.

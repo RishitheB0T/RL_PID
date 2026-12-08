@@ -16,18 +16,14 @@ where *b* is the *setpoint weight* (b = 1 is an ordinary PID; b < 1 gives a two-
 
 $$K_i = \frac{K_p}{\tau_i + 0.01}, \qquad K_d = K_p\,\tau_d$$ {#eq:gains}
 
-The small 0.01 only prevents a division by zero when τi = 0. Every process uses the same PID class; its implementation choices follow standard practice [@astrom] and are listed in [@tbl:pidimpl].
+The small 0.01 only prevents a division by zero when τi = 0. Every process uses the same PID class; its implementation choices follow standard practice [@astrom]:
 
-| Choice | Why |
-|---|---|
-| Positional form: u is computed in full every sample | Simple, and the gains can change at any sample without upsetting the controller's memory |
-| Derivative on the measurement | Avoids the "derivative kick", a one-sample spike in u when the setpoint jumps |
-| Anti-windup: the integral is clamped to the actuator range | Otherwise the integral grows while the actuator is saturated and causes large overshoot |
-| Output limit (±100; ±10 N and ±0.05 N·m for the SIMO processes) | A real actuator has limits; [@shuprajhaa] also uses ±100 |
-| Setpoint weight b: P = Kp·(b·r − y) | A smaller b softens the first reaction to a setpoint step without changing disturbance rejection |
-| Works on arrays of gains | Simulates tens of thousands of PIDs side by side, so a 68,921-point grid search takes seconds |
-
-: Implementation choices of the PID controller {#tbl:pidimpl}
+- Positional form: u is computed in full every sample. This is simple, and the gains can change at any sample without upsetting the controller's memory.
+- Derivative on the measurement. This avoids the "derivative kick", a one-sample spike in u when the setpoint jumps.
+- Anti-windup: the integral is clamped to the actuator range. Otherwise the integral grows while the actuator is saturated and causes a large overshoot.
+- Output limit: ±100 on CS1–CS3, ±10 N on CS4 and ±0.05 N·m on CS5. A real actuator has limits, and [@shuprajhaa] also uses ±100.
+- Setpoint weight b, with P = Kp·(b·r − y). A smaller b softens the first reaction to a setpoint step without changing disturbance rejection.
+- Works on arrays of gains. Tens of thousands of PIDs can be simulated side by side, so a 68,921-point grid search takes seconds.
 
 ## Design of the RL-tuned PID {#sec:design}
 

@@ -23,31 +23,3 @@ This project designed an RL-tuned PID controller for open-loop unstable processe
 # References {.unnumbered}
 
 ::: REFS :::
-
-# Appendix A: How to reproduce the results {.unnumbered}
-
-All code is in the project repository. Each command is run from the project folder.
-
-| Command | What it produces |
-|---|---|
-| `grid_search.py cs1` (also cs2 … cs5) | starting (anchor) gains of the agent |
-| `train.py cs5 improved_v7b 0 1000000 --select` | one training run (CS5 shown) |
-| `evaluate.py cs1` / `targets.py cs1` | step-test table and plot / pass or fail against the targets |
-| `robustness.py cs1` / `extra_tests.py cs1` | noise and model mismatch / load disturbance and new setpoints |
-| `stress_test.py` / `pendulum_stress.py` | operating envelope and Monte Carlo |
-| `stm32\verify_on_pc.py cs1 improved_v6b_seed2` | C code against Python |
-| `stm32\multi\build.bat`, `flash.bat`, `bridge\bridge.py` | build, flash and connect the four-agent firmware |
-| `report50/edge_pc.py`, `report50/classical_runs.py`, `report50/figs2.py` | edge-versus-computer study, classical PID runs and the per-process figures |
-
-: Commands to reproduce the results {#tbl:cmds}
-
-# Appendix B: Software versions {.unnumbered}
-
-| Package | Version |
-|---|---|
-| Python / NumPy | 3.14.7 / 2.5.3 (CS5 and the edge study: Python 3.13) |
-| PyTorch (CPU) / gymnasium | 2.14.0 / 1.3.0 |
-| Stable-Baselines3 / Matplotlib | 2.9.0 / 3.11.2 |
-| arm-none-eabi-gcc / STM32CubeF4 | 13.3 (STM32CubeIDE) / 1.28.3 |
-
-: Software versions {#tbl:versions_sw}

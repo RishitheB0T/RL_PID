@@ -10,29 +10,6 @@ Reinforcement learning (RL) offers a different idea: an *agent* watches the loop
 
 A learned controller is only useful in practice if it can run where the process is: on a small, low-cost microcontroller placed beside the plant, an *edge device* [@shi_edge; @tflm]. The alternative, a normal computer that receives the measurement over a cable or a network, computes the control input and sends it back, puts a communication link inside the feedback loop. The delay and timing jitter of that link are known to degrade, and can even destabilise, a feedback loop [@zhang_ncs]. This project therefore covers both the learning method and its deployment on an edge device, and compares the edge-deployed controller with the same controller running on a normal computer.
 
-## Literature survey {#sec:lit}
-
-[@tbl:lit] summarises the work most closely related to this project. RL-based PID tuning has been applied to mobile robots [@carlucho17; @carlucho20], to chemical process control [@dogru; @lawrence] and to tuning that keeps the loop stable while learning [@lakhani]. The m-PPO work [@shuprajhaa] targets open-loop unstable processes, which are the focus of this project.
-
-| Ref. | Method | Application | Key point |
-|---|---|---|---|
-| [@shuprajhaa] 2022 | Modified PPO (m-PPO) | Unstable processes | Reward shaping and early stopping; starting point of this project |
-| [@carlucho17] 2017 | Incremental Q-learning | Mobile robot | Real-time tuning of several PIDs on a real robot |
-| [@carlucho20] 2020 | Deep RL (actor–critic) | Mobile robots (MIMO) | Self-adaptive PIDs, simulation and real time |
-| [@dogru] 2022 | Reinforcement learning | Process control | Autonomous tuning of PID gains |
-| [@lawrence] 2022 | Deep RL, PID as policy | Physical process | PID as the RL policy; implementable on a PLC |
-| [@lakhani] 2022 | Deterministic policy gradient | PID tuning (simulation) | Keeps the loop stable while learning |
-| [@kaya] 2017 | Analytical tuning rules | Unstable processes with delay | Closed-form PI/PID rules, optimal ISTE / IST²E |
-| [@barto] 1983 | Adaptive critic | Cart-mounted pendulum | Classic benchmark of learning control |
-| [@furuta] 1992 | State feedback | Rotary pendulum | Rotary-arm unstable mechanical benchmark |
-| [@zhang_ncs] 2001 | Stability analysis | Networked control | Network delay and jitter can destabilise a loop |
-| [@shi_edge] 2016 | Survey | Edge computing | Computing next to the data source cuts latency |
-| [@tflm] 2021 | Framework | Embedded ML | Neural networks on microcontrollers |
-
-: Literature survey of RL-based PID tuning, unstable benchmarks and edge deployment {#tbl:lit}
-
-Three observations from the literature shaped this project. First, most RL-tuned PID studies use stable processes or robots; unstable processes, where a bad gain choice ends the run, are covered mainly by [@shuprajhaa]. Second, the RL results are usually compared with a hand-tuned PID whose tuning is not stated, which makes the size of the improvement hard to judge; a comparison with published classical tuning rules is clearer. Third, most studies stop at simulation or run the learned controller on a normal computer; measured timing of a learned PID on a low-cost microcontroller, and a comparison with normal computer-based execution, is rarely reported.
-
 ## Open-loop unstable processes
 
 A first-order process is described by
@@ -58,4 +35,4 @@ PPO [@schulman] is the most widely used deep-RL algorithm for continuous actions
 
 ## Organisation of the report
 
-Chapter 2 states the motivation and objectives. Chapter 3 presents the methodology: the PID controller, the design of the RL-tuned PID and its actor–critic network, the performance metrics, the deployment of the trained agent on the edge device, the edge-versus-computer comparison method and our modifications to the m-PPO method. Chapter 4 presents the five processes one by one; each section gives the process model, its classical PID, the training of its agent and the full comparison of the proposed edge-deployed RL-PID, the computer-based RL-PID and the classical PID on that process. Chapter 5 discusses the results: setpoint tracking, disturbance rejection, computation time, loop latency and how the agent adapts its gains. Chapter 6 concludes the report and gives the scope for future work.
+Chapter 2 reviews the literature and states the motivation and objectives. Chapter 3 presents the methodology: the PID controller, the design of the RL-tuned PID and its actor–critic network, the performance metrics, the deployment of the trained agent on the edge device, the edge-versus-computer comparison method and our modifications to the m-PPO method. Chapter 4 presents the five processes one by one; each section gives the process model, its classical PID, the training of its agent and the full comparison of the proposed edge-deployed RL-PID, the computer-based RL-PID and the classical PID on that process. Chapter 5 discusses the results: setpoint tracking, disturbance rejection, computation time, loop latency and how the agent adapts its gains. Chapter 6 concludes the report and gives the scope for future work.
