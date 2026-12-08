@@ -21,7 +21,7 @@ The five processes are listed in [@tbl:proc]. Each is named by its control-theor
 
 | Case | Process class | Model | Sample time |
 |---|---|---|---|
-| CS1 | First-order unstable process (FOUP) | G(s) = 1/(s − 1) | 0.1 s |
+| CS1 | First-order unstable process | G(s) = 1/(s − 1) | 0.1 s |
 | CS2 | First-order unstable process with time delay | G(s) = e^−0.4s^/(s − 1) | 0.1 s |
 | CS3 | First-order unstable lead–lag process | G(s) = (0.77248 s − 0.1727)/(3.1 s − 1) | 1 time unit |
 | CS4 | Nonlinear second-order unstable SIMO process, translational coupling | [@eq:accel] | 0.02 s |
@@ -41,7 +41,7 @@ The results tables give the four step-test metrics and the peak deviation and IA
 
 ### Process model
 
-The controller is digital and holds its output constant over each sample (a zero-order hold, ZOH). For a first-order process the exact solution over one sample of length T follows from [@eq:first] [@franklin]:
+The controller is digital and holds its output constant over each sample (a zero-order hold). For a first-order process the exact solution over one sample of length T follows from [@eq:first] [@franklin]:
 
 $$y[k+1] = A\,y[k] + B\,u[k], \qquad A = e^{aT}, \quad B = \frac{K\,(e^{aT} - 1)}{a}$$ {#eq:zoh}
 
@@ -192,7 +192,7 @@ Lagrange's equations for x and φ, solved for the two accelerations, give the be
 
 $$\text{tmp} = \frac{F + m\,l\,\dot\varphi^2\sin\varphi}{M+m}, \quad \ddot\varphi = \frac{g\sin\varphi - \cos\varphi\cdot\text{tmp}}{l\left(\tfrac{4}{3} - \dfrac{m\cos^2\varphi}{M+m}\right)}, \quad \ddot x = \text{tmp} - \frac{m\,l\,\ddot\varphi\cos\varphi}{M+m}$$ {#eq:accel}
 
-Because the process is nonlinear, it is advanced by one fourth-order Runge–Kutta (RK4) step [@butcher] per sample, with the force held over the sample. Linearising around upright (sin φ ≈ φ, cos φ ≈ 1) gives a second-order transfer function from force to angle with poles at ±p:
+Because the process is nonlinear, it is advanced by one fourth-order Runge–Kutta step [@butcher] per sample, with the force held over the sample. Linearising around upright (sin φ ≈ φ, cos φ ≈ 1) gives a second-order transfer function from force to angle with poles at ±p:
 
 $$p = \sqrt{\frac{g}{l\left(\tfrac{4}{3} - \frac{m}{M+m}\right)}} = 3.97\ \text{rad/s}$$ {#eq:linpend}
 
@@ -255,7 +255,7 @@ The model is ideal (no friction), and the motor is treated as a torque source; t
 
 $$\ddot\alpha = \frac{I_{10}V_0\,\alpha + I_{12}\,\tau}{I_{10}I_2 - I_{12}^2} \;\Rightarrow\; \text{poles at } \pm\sqrt{\frac{I_{10}V_0}{I_{10}I_2 - I_{12}^2}} = \pm 16.2\ \text{rad/s}$$ {#eq:linfuruta}
 
-so a small tilt grows by a factor e every 0.062 s, four times faster than CS4. The model is integrated with one RK4 step per sample and controlled by the same PID on the link angle in degrees. The step test asks for a 3° lean held for 1 s: holding a lean needs a constantly accelerating arm, and after about 1 s the arm spins fast enough for the centrifugal term of [@eq:furuta] to change the dynamics noticeably, which is why the hold is shorter than for CS4.
+so a small tilt grows by a factor e every 0.062 s, four times faster than CS4. The model is integrated with one fourth-order Runge–Kutta step per sample and controlled by the same PID on the link angle in degrees. The step test asks for a 3° lean held for 1 s: holding a lean needs a constantly accelerating arm, and after about 1 s the arm spins fast enough for the centrifugal term of [@eq:furuta] to change the dynamics noticeably, which is why the hold is shorter than for CS4.
 
 ### Classical PID
 

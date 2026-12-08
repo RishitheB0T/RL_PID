@@ -168,7 +168,7 @@ Rishikesh Kallapally, Vivek Shankar, Manvendra Kushwaha, Ishita Shekhawat
 
 Many industrial processes are *open-loop unstable*: left alone, their output runs away. A PID controller can stabilise such a process, but only when its three gains are chosen well, and gains that are good at one operating point can be poor at another. Earlier work of our guide (Shuprajhaa *et al.*, Applied Soft Computing, 2022) showed that a reinforcement learning (RL) agent trained with a modified Proximal Policy Optimization (m-PPO) can re-tune the PID gains online while the loop runs.
 
-In this project we redesigned that method and deployed it on an edge device. The agent is a small actor–critic network that observes the setpoint and the last two outputs and, every two samples, chooses new PID gains around a good starting PID found offline. Its reward penalises error and overshoot and makes running away always the worst outcome, it explores close to the starting PID, and its final checkpoint is chosen on validation tests separate from the final test. The method was applied to five open-loop unstable processes: a first-order unstable process (FOUP), a FOUP with time delay, a first-order unstable lead–lag process, and two nonlinear second-order unstable single-input multi-output (SIMO) processes with translational and rotary coupling.
+In this project we redesigned that method and deployed it on an edge device. The agent is a small actor–critic network that observes the setpoint and the last two outputs and, every two samples, chooses new PID gains around a good starting PID found offline. Its reward penalises error and overshoot and makes running away always the worst outcome, it explores close to the starting PID, and its final checkpoint is chosen on validation tests separate from the final test. The method was applied to five open-loop unstable processes: a first-order unstable process, a first-order unstable process with time delay, a first-order unstable lead–lag process, and two nonlinear second-order unstable single-input multi-output (SIMO) processes with translational and rotary coupling.
 
 The trained controllers were converted to C and deployed on an STM32F407 microcontroller (ARM Cortex-M4F, 168 MHz), where four agents run together, reproduce the Python results exactly and need about 0.57 ms per decision. The proposed edge-deployed RL-PID was compared with the same controller running on a normal computer over a USB link and with the classical PID. It gives lower overshoot and faster settling than the classical PID on all five processes, for example 25 % instead of 134 % overshoot on the lead–lag process and 0 % instead of 16.9 % on the translational SIMO process, while the classical PID rejects load disturbances faster on four of the five processes. Although a normal computer computes one decision faster, the edge device removes the link delay and timing jitter from the loop: on the fast SIMO processes the computer-based RL-PID with a typical 16 ms USB link oscillates or loses control, while the edge-deployed RL-PID keeps its designed performance.
 
@@ -198,18 +198,13 @@ The trained controllers were converted to C and deployed on an STM32F407 microco
 
 | Abbreviation | Meaning |
 |---|---|
-| PID / 2-DOF PID | Proportional–integral–derivative controller / two-degree-of-freedom PID (with setpoint weight *b*) |
-| FOUP | First-order unstable process |
-| FOUPTD | First-order unstable process with time delay |
+| PID | Proportional–integral–derivative controller |
 | SIMO | Single-input multi-output (one actuator, more than one moving part) |
 | CS1–CS5 | Case studies 1 to 5 (the five processes of this project) |
 | RL / PPO | Reinforcement learning / Proximal Policy Optimization |
 | ISE / IAE | Integral of squared error / integral of absolute error |
 | OS / t~s~ | Percentage overshoot / settling time (2 % band) |
-| ZOH / RK4 | Zero-order hold / fourth-order Runge–Kutta method |
-| MCU / FPU | Microcontroller unit / floating-point unit |
 | SWD / USB / UART | Serial Wire Debug / Universal Serial Bus / universal asynchronous receiver–transmitter |
-| HIL | Hardware in the loop |
 | p99 | 99th percentile (the value that 99 % of measurements stay below) |
 
 ⟦SECTION:front⟧

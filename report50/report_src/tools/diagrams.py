@@ -44,7 +44,7 @@ ax.text(5.5, 2.65, "loop latency = link delay + computer calculation + OS jitter
 ax.plot([0.1, 10.9], [2.35, 2.35], color="#BBBBBB", lw=1, ls="--")
 ax.text(0.1, 2.05, "(b) Edge-deployed control", fontsize=12, fontweight="bold", color=navy)
 box(0.2, 0.35, 2.5, 1.2, "Process\nsensor + actuator", fc="#F3F3F3", ec="#444444")
-box(3.6, 0.35, 4.3, 1.2, "STM32F407 (168 MHz, FPU)\nRL agent + PID in C\npaced by a hardware timer", fc=lite, ec=navy)
+box(3.6, 0.35, 4.3, 1.2, "STM32F407, 168 MHz\nwith floating-point unit\nRL agent + PID in C,\npaced by a hardware timer", fc=lite, ec=navy)
 box(8.7, 0.35, 2.0, 1.2, "Computer (optional)\nmonitoring only\nvia SWD", fc="#F7F7F7", ec="#777777", fs=9.5)
 arr(2.7, 1.2, 3.6, 1.2, "y"); arr(3.6, 0.7, 2.7, 0.7, "u", dy=-0.3)
 ax.annotate("", xy=(8.7, 0.95), xytext=(7.9, 0.95), arrowprops=dict(arrowstyle="<|-|>", lw=1.1, color="#777777", ls="--"))

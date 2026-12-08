@@ -1,4 +1,4 @@
-# Concept Design and Methodology {#sec:method}
+# Methodology {#sec:method}
 
 ## Overall methodology
 
@@ -12,7 +12,7 @@ A PID controller looks at the error *e = r − y* (setpoint minus output) and pu
 
 $$u_k = K_p\,(b\,r_k - y_k) + K_i \sum_{j \le k} e_j\,\Delta t \;-\; K_d\,\frac{y_k - y_{k-1}}{\Delta t}$$ {#eq:pid}
 
-where *b* is the *setpoint weight* (b = 1 is an ordinary PID; b < 1 gives a two-degree-of-freedom, 2-DOF, PID [@astrom]). The gains are expressed through an integral time τi and a derivative time τd, with the same formulas as in [@shuprajhaa]:
+where *b* is the *setpoint weight* (b = 1 is an ordinary PID; b < 1 gives a two-degree-of-freedom PID [@astrom]). The gains are expressed through an integral time τi and a derivative time τd, with the same formulas as in [@shuprajhaa]:
 
 $$K_i = \frac{K_p}{\tau_i + 0.01}, \qquad K_d = K_p\,\tau_d$$ {#eq:gains}
 
@@ -183,8 +183,8 @@ The final firmware holds the agents of CS1–CS4 together. Each network is about
 
 | Process | Step test on the chip (OS / ISE) | Python |
 |---|---|---|
-| CS1 (FOUP) | 15.1 % / 0.106 | same |
-| CS2 (FOUP with time delay) | 83.2 % / 1.214 | same |
+| CS1 (first-order unstable) | 15.1 % / 0.106 | same |
+| CS2 (first-order unstable with time delay) | 83.2 % / 1.214 | same |
 | CS3 (lead–lag) | 25.1 % / 1.122 | same |
 | CS4 (SIMO, translational) | 0.0 % / 1.812 | same |
 
@@ -235,6 +235,6 @@ The fifth change is a small starting exploration. Standard PPO starts with an ex
 
 The sixth change is how the final agent is chosen. The original method keeps the agent at the end of a fixed number of training steps. We score the agent every 50,000 steps on validation tests that are separate from the final test and keep the best checkpoint, which avoids using a worse, later agent and avoids tuning on the final test itself.
 
-The seventh and eighth changes were made for the two nonlinear SIMO processes. On CS4 and CS5 most of the overshoot comes from the proportional term reacting fully to a setpoint jump, so the agent gets a fourth output for the setpoint weight b, turning the PID into a 2-DOF PID. In addition, the masses and lengths of the process are changed randomly in every training episode (domain randomisation [@tobin]), so that the agent works across a range of processes and not just the nominal one.
+The seventh and eighth changes were made for the two nonlinear SIMO processes. On CS4 and CS5 most of the overshoot comes from the proportional term reacting fully to a setpoint jump, so the agent gets a fourth output for the setpoint weight b, turning the PID into a two-degree-of-freedom PID. In addition, the masses and lengths of the process are changed randomly in every training episode (domain randomisation [@tobin]), so that the agent works across a range of processes and not just the nominal one.
 
 Finally, the network was kept small on purpose. The paper describes three hidden layers of 64 tanh units, while its code uses two; we used two hidden layers of 64 units for both actor and critic. The actor is then about 4,600 numbers, which fits easily in the STM32's memory and needs about 0.5 ms per decision on the chip.
