@@ -9,7 +9,7 @@ This project designed an RL-tuned PID controller for open-loop unstable processe
 3. The agent is robust to model changes. In 200-process Monte Carlo studies it has the lowest median and 90th-percentile ISE on each first-order process and never ran away, and on the translational SIMO process it has the lower ISE in all 49 cells of a grid of process changes.
 4. The classical PID rejects disturbances faster on four of the five processes, because the agents were trained only on setpoint changes. This is the main weakness of the proposed controller.
 5. The controller fits a low-cost microcontroller. Four agents run together on an STM32F407 (109 KB of flash, 32 KB of RAM), reproduce the Python results exactly and need 0.56–0.58 ms per decision, at most 6 % of the shortest sample time.
-6. Edge deployment gives a better loop than a normal computer. A normal computer computes one decision 3–5 times faster, but its loop latency with a USB link is 4–28 times that of the edge loop. On the slow first-order processes this costs little; on the fast SIMO processes the computer-based RL-PID with a typical link oscillates or loses control, while the edge-deployed RL-PID keeps every process at its designed performance.
+6. Edge deployment gives a better loop than a normal computer. A normal computer computes one decision 3–5 times faster, but its loop latency with a USB link is 4–28 times that of the edge loop. On the slow first-order processes this costs little; on the fast SIMO processes the computer-based RL-PID with a typical link oscillates or, even when trained with the delay, tracks far more slowly and loses control under a disturbance, while the edge-deployed RL-PID keeps every process at its designed performance.
 
 ## Scope for future work {#sec:future}
 
@@ -19,12 +19,6 @@ This project designed an RL-tuned PID controller for open-loop unstable processe
 - **More seeds and hardware runs for CS5**, including its timing on the board, and a second loop for the arm or carriage position of the SIMO processes.
 - **Smaller networks.** Fixed-point or pruned networks would fit cheaper microcontrollers and cut the 0.56 ms decision time further.
 - **Scalability.** The same firmware design (several agents in flash, one record per process) can serve several loops of a plant from one chip, or be ported to an industrial programmable logic controller.
-
-## Time frame of the project
-
-The project was carried out in the 7th semester, August–December 2026 ([@fig:time]). Process modelling, agent design, training and evaluation, edge deployment on the microcontroller and the edge-versus-computer comparison were all completed in this period.
-
-![Time frame of the project](figures/timeframe.png){#fig:time width=82%}
 
 # References {.unnumbered}
 

@@ -16,7 +16,7 @@ Disturbance rejection is where the classical PID is stronger. The RL-PID rejects
 
 [@fig:compute] compares the time for one decision of the agent on the STM32F407 and on the normal computer. On the board it was measured with the chip's cycle counter for CS1–CS4 (555–584 µs); for CS5 it is an estimate, because its network has the same size as the CS4 network. On the normal computer it was measured 3,000 times per agent.
 
-![Computation time per decision on the STM32F407 and the normal computer (median and worst of 3,000 calls). The hatched CS5 bar is an estimate](figures/compute_bars.png){#fig:compute width=94%}
+![Computation time per decision on the STM32F407 and the normal computer (median of 3,000 calls). The hatched CS5 bar is an estimate](figures/compute_bars.png){#fig:compute width=94%}
 
 A normal computer computes a typical decision 3 to 5 times faster (0.11–0.19 ms against 0.56–0.58 ms), as expected from a multi-gigahertz processor against a 168 MHz microcontroller. Two points matter more for control, however. First, both are far inside the sample time: the edge decision uses at most 5.8 % of the shortest sample (CS5, 10 ms) and 0.6 % of the 100 ms sample of CS1. Second, the normal computer's time is not steady: its worst case is 6 to 16 times its median (up to 2.6 ms), whereas the board's decision time varies only between 555 and 584 µs, because nothing else runs on the chip. A controller is designed for its worst case, and on the edge device the worst case is known.
 
@@ -37,7 +37,7 @@ The loop latency is the time from measuring y to applying u. [@tbl:latency] give
 
 The edge loop latency is 4 times smaller than even the best-case USB loop and 28 times smaller than the typical one. Measured against the sample time, the edge latency is at most 6 % of a sample on every process. The typical computer-based loop, in contrast, spends 16 % of the sample on CS1 and CS2, 81 % on CS4 and 163 % on CS5, more than a whole sample: on the fastest process a computer-based loop always acts on a measurement that is already out of date. The jitter measurement also showed one wake-up that was 31.5 ms late in 3,000; on a desktop operating system such rare long delays cannot be ruled out, while the microcontroller lost no sample.
 
-This explains the per-process results of Chapter 4. On CS1–CS3, where the latency is a small part of the sample, the computer-based RL-PID is close to the edge-deployed one. On CS4 the typical link makes the loop oscillate, and on CS5 it loses control of the process; only the edge loop keeps every process at its designed performance.
+This explains the per-process results of Chapter 4. On CS1–CS3, where the latency is a small part of the sample, the computer-based RL-PID is close to the edge-deployed one. On CS4 the typical link makes the loop oscillate. On CS5 the edge agent loses control at once with the 16 ms delay, and even an agent trained with the delay tracks about 11 times worse in ISE and loses control under the disturbance; only the edge loop keeps every process at its designed performance.
 
 ## Online gain adaptation of the RL agent {#sec:adapt}
 

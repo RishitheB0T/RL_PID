@@ -33,7 +33,7 @@ On every process three controllers are compared:
 
 1. Classical PID: one PID with constant gains. On CS1–CS3 it is the published tuning rule for unstable processes [@kaya] with the lowest ISE on that process. No published rule exists for the nonlinear SIMO processes CS4 and CS5, so there it is a conventional PID (b = 1) with constant gains tuned offline on the step test. It needs no network and is simulated with the edge latency of 0.584 ms.
 2. Proposed edge-deployed RL-PID: the deployed agent of the process running on the STM32F407, simulated with the measured edge latency of 0.584 ms ([@sec:edge]).
-3. Computer-based RL-PID: the same agent running on a normal computer and connected over a USB link with the typical 16 ms delay (assumed) plus the measured computation time and operating-system jitter ([@sec:edgeconcept]).
+3. Computer-based RL-PID: the same agent running on a normal computer and connected over a USB link with the typical 16 ms delay (assumed) plus the measured computation time and operating-system jitter ([@sec:edgeconcept]). On CS5, where the edge agent cannot cope with this delay, a separate agent trained with the delay is used ([@sec:cs5]).
 
 The results tables give the four step-test metrics and the peak deviation and IAE after a disturbance step. The bar charts show the same six numbers for the three controllers, one panel per metric, and the response figures show (a) the setpoint step and (b) the disturbance.
 
@@ -273,18 +273,20 @@ An earlier notebook study of the same process class was available as a separate 
 |---|---|---|---|---|---|---|
 | Classical PID | 29.7 | 0.67 | 0.206 | 0.201 | 0.691 | 0.160 |
 | Proposed edge-deployed RL-PID | 9.3 | 0.37 | 0.181 | 0.125 | 0.822 | 0.278 |
-| Computer-based RL-PID (16 ms link) | lost control (output ran away) | – | – | – | – | – |
+| Computer-based RL-PID (16 ms link) | 0.0 | > 1 (not settled) | 2.000 | 1.339 | lost control | lost control |
 
 : Step-test and disturbance results of the three controllers on CS5 (lower is better) {#tbl:cs5res}
 
 
-![Comparison of the three controllers on CS5 for each metric (lower is better; angles in degrees; the computer-based RL-PID with a 16 ms link lost control)](figures/cs5_bars.png){#fig:cs5bars width=100%}
+![Comparison of the three controllers on CS5 for each metric (lower is better; angles in degrees; the computer-based RL-PID lost control after the disturbance)](figures/cs5_bars.png){#fig:cs5bars width=100%}
 
 ![Responses of the three controllers on CS5: (a) 3° setpoint step, (b) disturbance step of 0.005 N·m](figures/cs5_responses.png){#fig:cs5resp width=100%}
 
 On CS5 ([@tbl:cs5res], [@fig:cs5bars], [@fig:cs5resp]) the proposed edge-deployed RL-PID lowers the overshoot from 29.7 % to 9.3 %, the settling time from 0.67 s to 0.37 s, the ISE by 12 % and the IAE by 38 %. Under a disturbance step the classical PID is better (peak 0.691° against 0.822°, IAE 0.160 against 0.278).
 
-CS5 is the fastest process: its sample is 10 ms and its unstable pole is 16.2 rad/s. A 16 ms link delay is longer than a whole sample, and the computer-based RL-PID loses control of the process: the link falls in the step test and under the disturbance. Even the best-case 2 ms link triples the overshoot (27.9 % against 9.3 %) and doubles the ISE (0.357 against 0.181). Only the edge loop keeps this process at its designed performance.
+CS5 is the fastest process: its sample is 10 ms and its unstable pole is 16.2 rad/s, so a 16 ms link delay is longer than a whole sample. With this delay the agent trained for the edge loses control of the process at once. For a fair comparison, a second CS5 agent was therefore trained for the computer-based RL-PID with exactly the same method, but with the 16 ms delay inside its training environment and with a starting PID found by the same grid search on the delayed process (Kp = 0.00135 N·m/°, τi = 3.7 s, τd = 0.05 s, b = 0.6). The delay forces this starting PID to be about six times gentler than the edge one. Its best validation score was 0.72, about 28 % better than its starting PID, reached at 350,000 steps.
+
+This delay-aware agent keeps CS5 upright in the step test, with no overshoot, and stays upright on all 200 randomly changed processes. But it is slow: after 1 s it holds about 2° instead of 3°, so it does not settle within the test, and its ISE (2.000) and IAE (1.339) are about 11 times those of the edge-deployed RL-PID. Under the 0.005 N·m disturbance it loses control. Even a controller trained for the delay cannot make a loop that reacts 16 ms late perform like one that reacts in 0.6 ms. With a best-case 2 ms link, the original agent keeps control but triples its overshoot (27.9 % against 9.3 %) and doubles its ISE (0.357 against 0.181). Only the edge loop keeps this process at its designed performance.
 
 ### Robustness
 
