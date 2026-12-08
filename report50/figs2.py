@@ -40,13 +40,13 @@ for cid in IDS:
     ax[1].axhline(0, color="#444444", lw=1, ls=":")
     yd = [abs(np.array(S[k][5])[la:] - sp).max() for k in ("cl", "edge")]
     ax[1].set_ylim(-1.6 * max(yd), 1.6 * max(yd))
-    ax[1].set_xlabel(f"time after the load ({UNIT[cid]})"); ax[1].set_ylabel("deviation from setpoint" + YU[cid])
-    ax[1].set_title("(b) load disturbance", fontsize=11)
+    ax[1].set_xlabel(f"time after the disturbance ({UNIT[cid]})"); ax[1].set_ylabel("deviation from setpoint" + YU[cid])
+    ax[1].set_title("(b) disturbance", fontsize=11)
     h, l = ax[0].get_legend_handles_labels(); f.legend(h[::-1], l[::-1], loc="lower center", ncol=3, fontsize=9.5)
     f.tight_layout(rect=(0, 0.08, 1, 1)); f.savefig(FIG + f"{cid}_responses.png", dpi=200, facecolor="white"); plt.close(f)
     # ---- bar chart: 4 tracking metrics + 2 disturbance metrics, 3 controllers
     mets = [("Overshoot (%)", 0, 0), (f"Settling time ({UNIT[cid]})", 0, 1), ("ISE", 0, 2), ("IAE", 0, 3),
-            ("Peak deviation after load" + YU[cid], 1, 0), ("IAE after load", 1, 1)]
+            ("Peak deviation after disturbance" + YU[cid], 1, 0), ("IAE after disturbance", 1, 1)]
     f, axs = plt.subplots(1, 6, figsize=(13, 3.3))
     for ax, (name, which, j) in zip(axs, mets):
         vals, fails = [], []

@@ -35,7 +35,7 @@ On every process three controllers are compared:
 2. Proposed edge-deployed RL-PID: the deployed agent of the process running on the STM32F407, simulated with the measured edge latency of 0.584 ms ([@sec:edge]).
 3. Computer-based RL-PID: the same agent running on a normal computer and connected over a USB link with the typical 16 ms delay (assumed) plus the measured computation time and operating-system jitter ([@sec:edgeconcept]).
 
-The results tables give the four step-test metrics and the peak deviation and IAE after a load step. The bar charts show the same six numbers for the three controllers, one panel per metric, and the response figures show (a) the setpoint step and (b) the load disturbance.
+The results tables give the four step-test metrics and the peak deviation and IAE after a disturbance step. The bar charts show the same six numbers for the three controllers, one panel per metric, and the response figures show (a) the setpoint step and (b) the disturbance.
 
 ## CS1: first-order unstable process {#sec:cs1}
 
@@ -63,20 +63,20 @@ The five trained agents average 19.4 % overshoot, 1.20 s settling time, ISE 0.11
 
 [@tbl:cs1res], [@fig:cs1bars] and [@fig:cs1resp] compare the three controllers on CS1.
 
-| Controller | OS (%) | t~s~ (s) | ISE | IAE | Peak after load (output units) | IAE after load |
+| Controller | OS (%) | t~s~ (s) | ISE | IAE | Peak after disturbance (output units) | IAE after disturbance |
 |---|---|---|---|---|---|---|
 | Classical PID | 26.2 | 1.8 | 0.131 | 0.294 | 0.0240 | 0.0174 |
 | Proposed edge-deployed RL-PID | 15.7 | 0.9 | 0.106 | 0.164 | 0.0210 | 0.0092 |
 | Computer-based RL-PID (16 ms link) | 28.1 | 0.9 | 0.117 | 0.185 | 0.0243 | 0.0092 |
 
-: Step-test and load-disturbance results of the three controllers on CS1 (lower is better) {#tbl:cs1res}
+: Step-test and disturbance results of the three controllers on CS1 (lower is better) {#tbl:cs1res}
 
 
 ![Comparison of the three controllers on CS1 for each metric (lower is better)](figures/cs1_bars.png){#fig:cs1bars width=100%}
 
-![Responses of the three controllers on CS1: (a) setpoint step from 0 to 1, (b) load step](figures/cs1_responses.png){#fig:cs1resp width=100%}
+![Responses of the three controllers on CS1: (a) setpoint step from 0 to 1, (b) disturbance step](figures/cs1_responses.png){#fig:cs1resp width=100%}
 
-The proposed edge-deployed RL-PID is better than the classical PID on all six measures. It lowers the overshoot from 26.2 % to 15.7 %, halves the settling time from 1.8 s to 0.9 s and lowers the ISE by 19 % and the IAE by 44 %. It also rejects the load better: the peak deviation is 12 % smaller and the IAE after the load is about half. The computer-based RL-PID uses the same agent, but the 16 ms delay is 16 % of the 100 ms sample, and its overshoot rises to 28.1 % and its ISE by 10 %. With a best-case 2 ms link the computer-based loop is almost as good as the edge loop (17.4 % overshoot, ISE 0.107). On this slow process the link delay therefore costs some overshoot but does not change the outcome.
+The proposed edge-deployed RL-PID is better than the classical PID on all six measures. It lowers the overshoot from 26.2 % to 15.7 %, halves the settling time from 1.8 s to 0.9 s and lowers the ISE by 19 % and the IAE by 44 %. It also rejects the disturbance better: the peak deviation is 12 % smaller and the IAE after the disturbance is about half. The computer-based RL-PID uses the same agent, but the 16 ms delay is 16 % of the 100 ms sample, and its overshoot rises to 28.1 % and its ISE by 10 %. With a best-case 2 ms link the computer-based loop is almost as good as the edge loop (17.4 % overshoot, ISE 0.107). On this slow process the link delay therefore costs some overshoot but does not change the outcome.
 
 ### Robustness
 
@@ -84,7 +84,7 @@ The agents were tested, with no retraining, under sensor noise (standard deviati
 
 ### Discussion
 
-CS1 is the easiest process, and the RL-PID improves every measure, including load rejection. The improvement comes mainly from the way the agent changes its integral action during the response, which is examined in [@sec:adapt]. The edge deployment gives the best result, but on a 100 ms sample the computer-based loop with a fast link is close to it.
+CS1 is the easiest process, and the RL-PID improves every measure, including disturbance rejection. The improvement comes mainly from the way the agent changes its integral action during the response, which is examined in [@sec:adapt]. The edge deployment gives the best result, but on a 100 ms sample the computer-based loop with a fast link is close to it.
 
 ## CS2: first-order unstable process with time delay {#sec:cs2}
 
@@ -110,20 +110,20 @@ The time delay made CS2 the process that shaped the final method. All the earlie
 
 ### Results
 
-| Controller | OS (%) | t~s~ (s) | ISE | IAE | Peak after load (output units) | IAE after load |
+| Controller | OS (%) | t~s~ (s) | ISE | IAE | Peak after disturbance (output units) | IAE after disturbance |
 |---|---|---|---|---|---|---|
 | Classical PID | 177.3 | 10.4 | 2.545 | 2.956 | 0.157 | 0.209 |
 | Proposed edge-deployed RL-PID | 83.5 | 5.7 | 1.215 | 1.959 | 0.161 | 0.278 |
 | Computer-based RL-PID (16 ms link) | 89.9 | 4.9 | 1.243 | 1.951 | 0.167 | 0.277 |
 
-: Step-test and load-disturbance results of the three controllers on CS2 (lower is better) {#tbl:cs2res}
+: Step-test and disturbance results of the three controllers on CS2 (lower is better) {#tbl:cs2res}
 
 
 ![Comparison of the three controllers on CS2 for each metric (lower is better)](figures/cs2_bars.png){#fig:cs2bars width=100%}
 
-![Responses of the three controllers on CS2: (a) setpoint step from 0 to 1, (b) load step](figures/cs2_responses.png){#fig:cs2resp width=100%}
+![Responses of the three controllers on CS2: (a) setpoint step from 0 to 1, (b) disturbance step](figures/cs2_responses.png){#fig:cs2resp width=100%}
 
-[@tbl:cs2res], [@fig:cs2bars] and [@fig:cs2resp] show that on setpoint tracking the proposed edge-deployed RL-PID is far better than the classical PID: the overshoot falls from 177 % to 83 %, the settling time from 10.4 s to 5.7 s, the ISE by 52 % and the IAE by 34 %. The classical PID oscillates for about 10 s after the step. Under a load step, however, the classical PID is better: its peak deviation is about the same (0.157 against 0.161), but its IAE after the load is 25 % lower (0.209 against 0.278), because the agent was never trained with load disturbances and recovers more slowly. The computer-based RL-PID is close to the edge loop on this process (overshoot 89.9 %, ISE 1.243): the 0.4 s process delay is much longer than the 16 ms link delay, so the extra delay adds little.
+[@tbl:cs2res], [@fig:cs2bars] and [@fig:cs2resp] show that on setpoint tracking the proposed edge-deployed RL-PID is far better than the classical PID: the overshoot falls from 177 % to 83 %, the settling time from 10.4 s to 5.7 s, the ISE by 52 % and the IAE by 34 %. The classical PID oscillates for about 10 s after the step. Under a disturbance step, however, the classical PID is better: its peak deviation is about the same (0.157 against 0.161), but its IAE after the disturbance is 25 % lower (0.209 against 0.278), because the agent was never trained with disturbances and recovers more slowly. The computer-based RL-PID is close to the edge loop on this process (overshoot 89.9 %, ISE 1.243): the 0.4 s process delay is much longer than the 16 ms link delay, so the extra delay adds little.
 
 ### Robustness
 
@@ -131,7 +131,7 @@ Under noise and model changes (delay 0.3 s or 0.5 s, gain ±20 %) the RL-PID had
 
 ### Discussion
 
-On the time-delay process the agent gives a much better and much less oscillatory setpoint response, and it tolerates the nominal changes of delay and gain better. Its two weaknesses are slower load recovery and a smaller working range for delays longer than the one it was trained on. Both come from what the training covered, not from the controller structure, and are listed as future work.
+On the time-delay process the agent gives a much better and much less oscillatory setpoint response, and it tolerates the nominal changes of delay and gain better. Its two weaknesses are slower recovery from disturbances and a smaller working range for delays longer than the one it was trained on. Both come from what the training covered, not from the controller structure, and are listed as future work.
 
 ## CS3: first-order unstable lead–lag process {#sec:cs3}
 
@@ -153,20 +153,20 @@ CS3 was trained with the final method and no change. All five seeds trained succ
 
 ### Results
 
-| Controller | OS (%) | t~s~ (samples) | ISE | IAE | Peak after load (output units) | IAE after load |
+| Controller | OS (%) | t~s~ (samples) | ISE | IAE | Peak after disturbance (output units) | IAE after disturbance |
 |---|---|---|---|---|---|---|
 | Classical PID | 134.3 | 10 | 3.196 | 3.583 | 0.0337 | 0.0575 |
 | Proposed edge-deployed RL-PID | 25.3 | 7 | 1.122 | 1.712 | 0.0373 | 0.339 |
 | Computer-based RL-PID (16 ms link) | 29.7 | 5 | 1.133 | 1.687 | 0.0374 | 0.339 |
 
-: Step-test and load-disturbance results of the three controllers on CS3 (lower is better) {#tbl:cs3res}
+: Step-test and disturbance results of the three controllers on CS3 (lower is better) {#tbl:cs3res}
 
 
 ![Comparison of the three controllers on CS3 for each metric (lower is better; times in samples)](figures/cs3_bars.png){#fig:cs3bars width=100%}
 
-![Responses of the three controllers on CS3: (a) setpoint step from 0 to 1, (b) load step](figures/cs3_responses.png){#fig:cs3resp width=100%}
+![Responses of the three controllers on CS3: (a) setpoint step from 0 to 1, (b) disturbance step](figures/cs3_responses.png){#fig:cs3resp width=100%}
 
-On CS3 the proposed edge-deployed RL-PID gives the largest tracking improvement of the first-order processes ([@tbl:cs3res], [@fig:cs3bars], [@fig:cs3resp]): the overshoot falls from 134 % to 25 %, the settling time from 10 to 7 samples, the ISE by 65 % and the IAE by 52 %. Under a load step the classical PID is clearly better: the peaks are similar (0.034 against 0.037), but the classical PID's IAE after the load is about one sixth of the agent's (0.058 against 0.339), because the agent keeps a weak integral action near the setpoint and was never trained on disturbances. The sample time here is a whole time unit, so the 16 ms link delay is negligible, and the computer-based RL-PID gives almost the same result as the edge loop (overshoot 29.7 %, ISE 1.133; it settles in 5 samples instead of 7, because the slightly different response enters the 2 % band earlier).
+On CS3 the proposed edge-deployed RL-PID gives the largest tracking improvement of the first-order processes ([@tbl:cs3res], [@fig:cs3bars], [@fig:cs3resp]): the overshoot falls from 134 % to 25 %, the settling time from 10 to 7 samples, the ISE by 65 % and the IAE by 52 %. Under a disturbance step the classical PID is clearly better: the peaks are similar (0.034 against 0.037), but the classical PID's IAE after the disturbance is about one sixth of the agent's (0.058 against 0.339), because the agent keeps a weak integral action near the setpoint and was never trained on disturbances. The sample time here is a whole time unit, so the 16 ms link delay is negligible, and the computer-based RL-PID gives almost the same result as the edge loop (overshoot 29.7 %, ISE 1.133; it settles in 5 samples instead of 7, because the slightly different response enters the 2 % band earlier).
 
 ### Robustness
 
@@ -174,7 +174,7 @@ Under noise and model changes the RL-PID had the lower ISE in all 6 scenarios; w
 
 ### Discussion
 
-CS3 is the hardest first-order process: its gain is small, the actuator saturates and the output grows by 38 % in a single sample. Here the agent gives the largest improvement in setpoint tracking and in robustness to model changes, while the classical PID remains better at removing a constant load.
+CS3 is the hardest first-order process: its gain is small, the actuator saturates and the output grows by 38 % in a single sample. Here the agent gives the largest improvement in setpoint tracking and in robustness to model changes, while the classical PID remains better at removing a constant disturbance.
 
 ## CS4: nonlinear second-order unstable SIMO process, translational coupling {#sec:cs4}
 
@@ -208,22 +208,22 @@ CS4 was trained in four rounds. With the CS1–CS3 method unchanged, the agent o
 
 ### Results
 
-| Controller | OS (%) | t~s~ (s) | ISE | IAE | Peak after load (deg) | IAE after load |
+| Controller | OS (%) | t~s~ (s) | ISE | IAE | Peak after disturbance (deg) | IAE after disturbance |
 |---|---|---|---|---|---|---|
 | Classical PID | 16.9 | 0.42 | 1.830 | 0.602 | 0.0914 | 0.0162 |
 | Proposed edge-deployed RL-PID | 0.0 | 0.34 | 1.816 | 0.620 | 0.116 | 0.278 |
 | Computer-based RL-PID (16 ms link) | 33.4 | > 4 (not settled) | 3.615 | 2.642 | 1.094 | 1.899 |
 
-: Step-test and load-disturbance results of the three controllers on CS4 (lower is better) {#tbl:cs4res}
+: Step-test and disturbance results of the three controllers on CS4 (lower is better) {#tbl:cs4res}
 
 
 ![Comparison of the three controllers on CS4 for each metric (lower is better; angles in degrees)](figures/cs4_bars.png){#fig:cs4bars width=100%}
 
-![Responses of the three controllers on CS4: (a) 5° setpoint step, (b) load step of 1 N](figures/cs4_responses.png){#fig:cs4resp width=100%}
+![Responses of the three controllers on CS4: (a) 5° setpoint step, (b) disturbance step of 1 N](figures/cs4_responses.png){#fig:cs4resp width=100%}
 
-On CS4 ([@tbl:cs4res], [@fig:cs4bars], [@fig:cs4resp]) the proposed edge-deployed RL-PID reaches the 5° setpoint without overshoot (0 % against 16.9 %) and settles in 0.34 s against 0.42 s. The ISE and IAE are nearly the same for both (1.816 against 1.830 and 0.620 against 0.602). The error cannot shrink much on this process, because every good controller already uses the full force range during the step: tuning cannot beat a physical limit, but it can decide how smoothly the output arrives. Under a 1 N load the classical PID is better: its peak is 0.091° against 0.116°, and its IAE after the load is much smaller (0.016 against 0.278), again because disturbances were not part of training.
+On CS4 ([@tbl:cs4res], [@fig:cs4bars], [@fig:cs4resp]) the proposed edge-deployed RL-PID reaches the 5° setpoint without overshoot (0 % against 16.9 %) and settles in 0.34 s against 0.42 s. The ISE and IAE are nearly the same for both (1.816 against 1.830 and 0.620 against 0.602). The error cannot shrink much on this process, because every good controller already uses the full force range during the step: tuning cannot beat a physical limit, but it can decide how smoothly the output arrives. Under a 1 N disturbance the classical PID is better: its peak is 0.091° against 0.116°, and its IAE after the disturbance is much smaller (0.016 against 0.278), again because disturbances were not part of training.
 
-The computer-based RL-PID shows the effect of the link delay. The 16 ms delay is 80 % of the 20 ms sample, and the same agent then overshoots by 33.4 %, does not settle within the 4 s test, doubles the ISE and has a 9 times larger peak after the load, all because the delayed corrections excite a sustained oscillation. With a best-case 2 ms link the computer-based loop is still close to the edge loop (0 % overshoot, ISE 1.832).
+The computer-based RL-PID shows the effect of the link delay. The 16 ms delay is 80 % of the 20 ms sample, and the same agent then overshoots by 33.4 %, does not settle within the 4 s test, doubles the ISE and has a 9 times larger peak after the disturbance, all because the delayed corrections excite a sustained oscillation. With a best-case 2 ms link the computer-based loop is still close to the edge loop (0 % overshoot, ISE 1.832).
 
 ### Robustness
 
@@ -269,22 +269,22 @@ An earlier notebook study of the same process class was available as a separate 
 
 ### Results
 
-| Controller | OS (%) | t~s~ (s) | ISE | IAE | Peak after load (deg) | IAE after load |
+| Controller | OS (%) | t~s~ (s) | ISE | IAE | Peak after disturbance (deg) | IAE after disturbance |
 |---|---|---|---|---|---|---|
 | Classical PID | 29.7 | 0.67 | 0.206 | 0.201 | 0.691 | 0.160 |
 | Proposed edge-deployed RL-PID | 9.3 | 0.37 | 0.181 | 0.125 | 0.822 | 0.278 |
 | Computer-based RL-PID (16 ms link) | lost control (output ran away) | – | – | – | – | – |
 
-: Step-test and load-disturbance results of the three controllers on CS5 (lower is better) {#tbl:cs5res}
+: Step-test and disturbance results of the three controllers on CS5 (lower is better) {#tbl:cs5res}
 
 
 ![Comparison of the three controllers on CS5 for each metric (lower is better; angles in degrees; the computer-based RL-PID with a 16 ms link lost control)](figures/cs5_bars.png){#fig:cs5bars width=100%}
 
-![Responses of the three controllers on CS5: (a) 3° setpoint step, (b) load step of 0.005 N·m](figures/cs5_responses.png){#fig:cs5resp width=100%}
+![Responses of the three controllers on CS5: (a) 3° setpoint step, (b) disturbance step of 0.005 N·m](figures/cs5_responses.png){#fig:cs5resp width=100%}
 
-On CS5 ([@tbl:cs5res], [@fig:cs5bars], [@fig:cs5resp]) the proposed edge-deployed RL-PID lowers the overshoot from 29.7 % to 9.3 %, the settling time from 0.67 s to 0.37 s, the ISE by 12 % and the IAE by 38 %. Under a load step the classical PID is better (peak 0.691° against 0.822°, IAE 0.160 against 0.278).
+On CS5 ([@tbl:cs5res], [@fig:cs5bars], [@fig:cs5resp]) the proposed edge-deployed RL-PID lowers the overshoot from 29.7 % to 9.3 %, the settling time from 0.67 s to 0.37 s, the ISE by 12 % and the IAE by 38 %. Under a disturbance step the classical PID is better (peak 0.691° against 0.822°, IAE 0.160 against 0.278).
 
-CS5 is the fastest process: its sample is 10 ms and its unstable pole is 16.2 rad/s. A 16 ms link delay is longer than a whole sample, and the computer-based RL-PID loses control of the process: the link falls in the step test and under the load. Even the best-case 2 ms link triples the overshoot (27.9 % against 9.3 %) and doubles the ISE (0.357 against 0.181). Only the edge loop keeps this process at its designed performance.
+CS5 is the fastest process: its sample is 10 ms and its unstable pole is 16.2 rad/s. A 16 ms link delay is longer than a whole sample, and the computer-based RL-PID loses control of the process: the link falls in the step test and under the disturbance. Even the best-case 2 ms link triples the overshoot (27.9 % against 9.3 %) and doubles the ISE (0.357 against 0.181). Only the edge loop keeps this process at its designed performance.
 
 ### Robustness
 

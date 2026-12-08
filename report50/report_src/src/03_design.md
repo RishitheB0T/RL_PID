@@ -2,7 +2,7 @@
 
 ## Overall methodology
 
-The work followed six steps, shown from top to bottom in [@fig:method]. First, each unstable process and its PID loop are modelled in simulation. Next, the RL agent is designed: what it observes, how its outputs become PID gains, and how its reward is computed. The agent is then trained with PPO on random setpoints, and the trained agent is evaluated with step tests, load disturbances, noise and changed processes, always against the classical PID of the same process. The trained network is then converted to C code and deployed on the STM32F407 microcontroller, where it is checked against the simulation. Finally, the edge-deployed controller is compared with the same controller running on a normal computer.
+The work followed six steps, shown from top to bottom in [@fig:method]. First, each unstable process and its PID loop are modelled in simulation. Next, the RL agent is designed: what it observes, how its outputs become PID gains, and how its reward is computed. The agent is then trained with PPO on random setpoints, and the trained agent is evaluated with step tests, disturbances, noise and changed processes, always against the classical PID of the same process. The trained network is then converted to C code and deployed on the STM32F407 microcontroller, where it is checked against the simulation. Finally, the edge-deployed controller is compared with the same controller running on a normal computer.
 
 ![Overall methodology of the project](figures/methodology_v.png){#fig:method width=52%}
 
@@ -129,7 +129,7 @@ Every controller is scored on the same step test: a short warm-up at setpoint 0,
 
 : The four performance measures {#tbl:metrics}
 
-For disturbance rejection the output is first held at its setpoint (CS1–CS3: 1; CS4 and CS5: upright), and then a constant load is added to the process input: 20 % of the steady-state control input on CS1–CS3, and 10 % of the actuator limit on CS4 (1 N) and CS5 (0.005 N·m). The peak deviation from the setpoint and the IAE after the load are measured.
+For disturbance rejection the output is first held at its setpoint (CS1–CS3: 1; CS4 and CS5: upright), and then a constant disturbance is added to the process input: 20 % of the steady-state control input on CS1–CS3, and 10 % of the actuator limit on CS4 (1 N) and CS5 (0.005 N·m). The peak deviation from the setpoint and the IAE after the disturbance are measured.
 
 ## Edge deployment of the RL agent {#sec:edge}
 
@@ -179,7 +179,7 @@ On this board the ST-LINK's virtual serial port is not wired to the STM32's USAR
 
 ![Live loop on the STM32, read from the chip's RAM over the debug link: setpoint, output and control input (CS1 agent)](figures/stm32_live_loop.png){#fig:liveloop width=60%}
 
-The final firmware holds the agents of CS1–CS4 together. Each network is about 4,600 numbers (75 KB of flash for all four), and each process has a record of about 1 KB holding its state, PID memory, gains and live metrics, so switching between processes is instant. The processes are simulated on the chip with the same equations as in Python, paced by the 1 ms SysTick hardware timer at each process's own sample time, so the whole loop (sense → decide → act) runs on the microcontroller with no normal computer timing inside it. Commands such as a new setpoint, a load or a switch to the classical PID are passed through a small mailbox in RAM. At start-up the chip runs the step test of every agent ([@tbl:chip4]); the measured timing and size are given in [@tbl:timing].
+The final firmware holds the agents of CS1–CS4 together. Each network is about 4,600 numbers (75 KB of flash for all four), and each process has a record of about 1 KB holding its state, PID memory, gains and live metrics, so switching between processes is instant. The processes are simulated on the chip with the same equations as in Python, paced by the 1 ms SysTick hardware timer at each process's own sample time, so the whole loop (sense → decide → act) runs on the microcontroller with no normal computer timing inside it. Commands such as a new setpoint, a disturbance or a switch to the classical PID are passed through a small mailbox in RAM. At start-up the chip runs the step test of every agent ([@tbl:chip4]); the measured timing and size are given in [@tbl:timing].
 
 | Process | Step test on the chip (OS / ISE) | Python |
 |---|---|---|

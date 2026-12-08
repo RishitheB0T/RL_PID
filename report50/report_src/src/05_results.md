@@ -10,7 +10,7 @@ The improvement grows with the difficulty of the process. The largest reductions
 
 ## Disturbance rejection {#sec:distres}
 
-Load rejection is where the classical PID is stronger. The RL-PID rejects a load better only on CS1 (IAE after the load 0.0092 against 0.0174). On CS2–CS5 the peak deviation after the load is similar for both controllers or somewhat larger for the RL-PID, but the classical PID returns to the setpoint faster, with a lower IAE after the load on all four processes. The reason is the training: the agents were trained and validated only on setpoint changes, never on load disturbances, so they learned to keep a gentle integral action near the setpoint, which is good for tracking but slow at removing a constant load. Adding load steps to training is the most direct way to remove this weakness, and is part of the future work ([@sec:future]).
+Disturbance rejection is where the classical PID is stronger. The RL-PID rejects a disturbance better only on CS1 (IAE after the disturbance 0.0092 against 0.0174). On CS2–CS5 the peak deviation after the disturbance is similar for both controllers or somewhat larger for the RL-PID, but the classical PID returns to the setpoint faster, with a lower IAE after the disturbance on all four processes. The reason is the training: the agents were trained and validated only on setpoint changes, never on disturbances, so they learned to keep a gentle integral action near the setpoint, which is good for tracking but slow at removing a constant disturbance. Adding disturbance steps to training is the most direct way to remove this weakness, and is part of the future work ([@sec:future]).
 
 ## Computation time {#sec:compute}
 
@@ -45,7 +45,7 @@ A classical PID uses the same gains throughout the response; the agent re-choose
 
 ![Online gain adaptation on CS1: (a) output and (b) control input of the proposed RL-PID and the classical PID; (c) the agent's gains divided by its starting gains](figures/cs1_gains.png){#fig:gains width=90%}
 
-The agent mostly changes the integral time τi, while Kp stays within about 0.75–1.1 times its starting value. While the output rises, τi is about twice its starting value, a weak integral action that limits overshoot; as the output approaches the setpoint, τi drops to about a third of its starting value, a strong integral action that removes the remaining error quickly. This is a gain schedule within one response, which a PID with constant gains cannot do, and it is the main reason the agent tracks better than the classical PID. It also explains the slower load rejection: once the output has settled the agent returns towards a gentle integral action, which removes a constant load more slowly.
+The agent mostly changes the integral time τi, while Kp stays within about 0.75–1.1 times its starting value. While the output rises, τi is about twice its starting value, a weak integral action that limits overshoot; as the output approaches the setpoint, τi drops to about a third of its starting value, a strong integral action that removes the remaining error quickly. This is a gain schedule within one response, which a PID with constant gains cannot do, and it is the main reason the agent tracks better than the classical PID. It also explains the slower disturbance rejection: once the output has settled the agent returns towards a gentle integral action, which removes a constant disturbance more slowly.
 
 ## Discussion {#sec:discuss}
 
@@ -57,11 +57,11 @@ Second, the trained controller fits a low-cost microcontroller. All four deploye
 
 Third, the place where the controller runs matters more than the speed of the processor. A normal computer computes faster, but a computer-based loop adds a link delay and operating-system jitter. For slow processes this changes little; for fast mechanical processes it is the difference between the designed performance and an oscillating or failed loop. Edge deployment removes both effects and makes the timing fixed and known.
 
-The honest weakness of the proposed controller is load rejection on CS2–CS5, where the classical PID returns to the setpoint faster. This is a consequence of what the agents were trained on, and it marks the clearest next step for the method.
+The honest weakness of the proposed controller is disturbance rejection on CS2–CS5, where the classical PID returns to the setpoint faster. This is a consequence of what the agents were trained on, and it marks the clearest next step for the method.
 
 ## Limitations
 
-1. The agents were trained and validated only on setpoint changes; load disturbances and steps down were not part of training, and the classical PID rejects a load faster on CS2–CS5.
+1. The agents were trained and validated only on setpoint changes; disturbances and steps down were not part of training, and the classical PID rejects a disturbance faster on CS2–CS5.
 2. On CS2 the classical PID keeps working over a wider range of time delays, because delays above 0.4 s were not part of the agents' training.
 3. CS5 was trained with one seed, so its seed-to-seed spread is not known, and its decision time on the board is an estimate.
 4. The controller runs on real hardware, but it controls processes simulated on the same chip, not a physical plant.
