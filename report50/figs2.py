@@ -8,8 +8,8 @@ plt.rcParams.update({"font.family": "DejaVu Serif", "font.size": 10.5, "axes.spi
                      "axes.axisbelow": True})
 FIG = "/home/user/r50/figures/"
 E = json.load(open("edge_pc.json")); K = json.load(open("classical.json"))
-# CS5: the computer-based RL-PID is the agent trained WITH the 16 ms link delay (cs5l_eval.py)
-E["cs5"]["pc_usb_ftdi"] = json.load(open("cs5l_eval.json"))["pc_usb_ftdi"]
+# CS5: the 16 ms link loses the process, so the computer-based RL-PID is shown with the best-case 2 ms link
+E["cs5"]["pc_usb_ftdi"] = E["cs5"]["pc_usb_fast"]
 IDS = ["cs1", "cs2", "cs3", "cs4", "cs5"]
 COL = {"cl": "#f47230", "edge": "#257de0", "pc": "#8a8a8a", "pc2": "#7fb77e"}
 LAB = {"cl": "Classical PID", "edge": "Proposed edge-deployed RL-PID", "pc": "Computer-based RL-PID (16 ms link)", "pc2": "Computer-based RL-PID (2 ms link)"}
@@ -27,6 +27,7 @@ def series(cid):
 for cid in IDS:
     c = load_case(cid); S = series(cid); dt = c.DT; w = c.WARMUP_STEPS
     KS = ["cl", "edge", "pc"]
+    LAB["pc"] = "Computer-based RL-PID (2 ms link)" if cid == "cs5" else "Computer-based RL-PID (16 ms link)"
     # ---- responses: (a) setpoint step, (b) load disturbance
     f, ax = plt.subplots(1, 2, figsize=(11, 3.7))
     for k in [x for x in ["cl", "pc", "pc2", "edge"] if x in KS]:
