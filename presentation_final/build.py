@@ -353,19 +353,18 @@ body(s, [
 # =====================================================================
 s = new_slide("Work Done: Processes and Controllers",
     "Five unstable processes of increasing difficulty; three controllers compared on each.")
-table(s, "The five open-loop unstable processes", [
-    ["Case", "Process class", "Model", "Sample"],
-    ["CS1", "First-order unstable process", "1/(s − 1)", "0.1 s"],
-    ["CS2", "First-order unstable process with time delay", "e^(−0.4s)/(s − 1)", "0.1 s"],
-    ["CS3", "First-order unstable lead–lag process", "(0.77248s − 0.1727)/(3.1s − 1)", "1 unit"],
-    ["CS4", "Nonlinear 2nd-order unstable SIMO, translational", f"cart and link {c('barto')}", "0.02 s"],
-    ["CS5", "Nonlinear 2nd-order unstable SIMO, rotary", f"arm and link {c('lee_chang')}", "0.01 s"],
-], 0.9, 1.35, [0.9, 5.6, 3.8, 1.2], size=16, row_h=0.42)
 body(s, [
-    "**Classical PID:** best published rule (CS1–CS3) or offline-tuned PID with b = 1 (CS4, CS5)",
-    "**Proposed edge-deployed RL-PID:** agent on the STM32, 0.584 ms latency",
-    "**Computer-based RL-PID:** same agent on a normal computer over a 16 ms USB link",
-], y=4.6, h=2.2, size=20)
+    "**Five open-loop unstable processes** (model of each on its own slide):",
+    (1, "CS1: first-order unstable process"),
+    (1, "CS2: first-order unstable process with time delay"),
+    (1, "CS3: first-order unstable lead–lag process"),
+    (1, f"CS4: nonlinear second-order unstable SIMO process, translational {c('barto')}"),
+    (1, f"CS5: nonlinear second-order unstable SIMO process, rotary {c('lee_chang')}"),
+    "**Three controllers on each process:**",
+    (1, "Classical PID: best published rule (CS1–CS3) or offline-tuned PID with b = 1 (CS4, CS5)"),
+    (1, "Proposed edge-deployed RL-PID: agent on the STM32, 0.584 ms latency"),
+    (1, "Computer-based RL-PID: same agent on a normal computer over a 16 ms USB link"),
+], size=20)
 
 PROCS = [
     ("cs1", "CS1: First-Order Unstable Process", "s",
@@ -405,12 +404,16 @@ PROCS = [
       "Even a best-case 2 ms link triples the overshoot and doubles the ISE"]),
 ]
 for cid, ttl, tu, rows, notes in PROCS:
-    s = new_slide(f"Work Done: {ttl}", "Three controllers on this process; lower is better for every measure.")
+    s = new_slide(ttl, "Model, then the three controllers on this process; lower is better for every measure.")
+    textbox(s, 0.9, 1.25, 3.0, 0.4, "Process model:", size=20, align=PP_ALIGN.LEFT, bold=True)
+    path = f"{FIG}/{cid}_eq.png"; iw, ih = Image.open(path).size
+    eh = 0.85 if ih < 200 else (1.6 if cid == "cs4" else 1.35); ew = min(11.5, eh * iw / ih); eh = ew * ih / iw
+    s.shapes.add_picture(path, Inches(0.9 + (11.5 - ew) / 2), Inches(1.7), Inches(ew), Inches(eh))
+    ty = 1.7 + eh + 0.15
     table(s, f"{cid.upper()}: step-test and disturbance results",
           [["Controller", "OS (%)", f"tₛ ({tu})", "ISE", "IAE", "Peak after dist.", "IAE after dist."]] + rows,
-          0.9, 1.3, [4.2, 1.15, 1.35, 1.1, 1.1, 1.6, 1.6], size=16, row_h=0.4)
-    figure(s, f"{cid}_bars.png", f"{cid.upper()}: the three controllers on each metric", 0.9, 3.55, 11.5, 2.9, cap_h=0.5)
-    s.notes_slide.notes_text_frame.text = " ".join(notes)
+          0.9, ty, [4.2, 1.15, 1.35, 1.1, 1.1, 1.6, 1.6], size=16, row_h=0.38)
+    body(s, notes, y=ty + 0.5 + 4 * 0.38 + 0.15, h=6.95 - (ty + 0.5 + 4 * 0.38 + 0.15), size=18, space=3)
 
 # =====================================================================
 # Results & discussion
@@ -442,23 +445,22 @@ body(s, [
 ], y=4.8, h=1.9, size=20)
 
 s = new_slide("Results & Discussion: Online Gain Adaptation",
-    "The agent changes mostly the integral time: weak integral while rising, strong near the setpoint.")
-figure(s, "cs1_gains.png", "CS1: (a) output, (b) control input, (c) agent's gains divided by its starting gains", 0.9, 1.3, 11.5, 3.4, cap_h=0.5)
+    "On every process the agent changes the gains most at the start of the response, then holds them.")
+figure(s, "all_gains_wide.png", "Agent's gains divided by its starting gains during the setpoint step, CS1–CS5", 0.9, 1.25, 11.5, 4.5, cap_h=0.45)
 body(s, [
-    "τi about 2× its start while the output rises (less overshoot), about ⅓ near the setpoint (fast removal of error)",
-    "A gain schedule inside one response, which a fixed PID cannot do",
-], y=5.35, h=1.6, size=20)
+    "Strongest changes at the start of each response, then held: CS1–CS3 mostly the integral time τi (up to 3×), CS4–CS5 small changes and b < 1; a gain schedule a fixed PID cannot do",
+], y=6.35, h=0.75, size=17, space=2)
+s.notes_slide.notes_text_frame.text = "CS1: integral time about twice its start at the step, then a third. CS2: long integral time while the delayed input arrives, derivative time lowered to damp oscillation. CS3: short burst of strong integral action, then the longest integral time (3x), overshoot 134 to 25 %. CS4 and CS5: small changes and setpoint weight below 1 to soften the first reaction."
 
 # =====================================================================
 # Conclusion and future scope
 # =====================================================================
 s = new_slide("Conclusion")
-body(s, [
-    "RL-PID lowers overshoot on every process (e.g. 134 → 25 % lead–lag, 16.9 → 0 % translational SIMO) and settles 19–50 % faster",
-    "Classical PID still rejects disturbances faster on CS2–CS5, because the agents were never trained on disturbances",
-    "Four agents run together on the STM32F407 (109 KB flash) at 0.56–0.58 ms per decision, matching Python exactly",
-    "Edge loop latency is 4–28× lower than a computer over USB; on fast processes the computer loop oscillates or loses control",
-], size=20)
+textbox(s, 0.9, 1.4, 11.5, 5.4, [
+    "The proposed RL-PID re-tunes a PID online and tracks setpoints better than the classical PID on all five unstable processes: it lowers the overshoot on every process (for example 134 → 25 % on the lead–lag process and 16.9 → 0 % on the translational SIMO process) and settles 19–50 % faster. Its weakness is disturbance rejection on CS2–CS5, because the agents were trained only on setpoint changes.",
+    "",
+    "Four agents run together on a low-cost STM32F407 at 0.56–0.58 ms per decision and match the Python results exactly. A normal computer computes faster, but its loop latency over USB is 4–28 times longer, and on the fast SIMO processes the computer-based loop oscillates or loses control. Edge deployment keeps every process at its designed performance.",
+], size=20, align=PP_ALIGN.JUSTIFY)
 
 s = new_slide("Future Scope")
 body(s, [
