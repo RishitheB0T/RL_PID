@@ -161,18 +161,6 @@ The controller code is plain C with no dependence on the hardware, so the same f
 
 The network runs in single precision, as it was trained, on the chip's floating-point unit; the process and PID run in double precision, as in Python.
 
-### Checking the C controller against Python
-
-Before anything was trusted on the chip, the C controller was run on the same step tests as the Python agent. [@tbl:cpy] shows that the results are the same to every printed digit; the largest difference in the output over the whole test is below 3 × 10⁻⁷.
-
-| Agent | Python (double): OS / t~s~ / ISE / IAE | C (float network): OS / t~s~ / ISE / IAE | Largest output difference |
-|---|---|---|---|
-| CS1 improved_v6b seed 2 | 15.1 % / 0.90 s / 0.106 / 0.164 | 15.1 % / 0.90 s / 0.106 / 0.164 | 8.5 × 10⁻⁸ |
-| CS2 improved_v6b seed 3 | 83.2 % / 5.70 s / 1.214 / 1.960 | 83.2 % / 5.70 s / 1.214 / 1.960 | 2.8 × 10⁻⁷ |
-| CS3 improved_v6b seed 3 | 25.1 % / 7.00 / 1.122 / 1.721 | 25.1 % / 7.00 / 1.122 / 1.721 | 1.4 × 10⁻⁷ |
-
-: The C code gives the same step-test results as the Python agent {#tbl:cpy}
-
 ### Running on the chip and reading the results
 
 On this board the ST-LINK's virtual serial port is not wired to the STM32's USART pins [@um1472], so a plain serial link would need a separate USB-to-serial adapter. Instead, the firmware writes its step-test results, its timing and a log of the live loop into a block of RAM, and the normal computer reads that block over the ST-LINK debug link (Serial Wire Debug, SWD) while the program keeps running. [@fig:liveloop] is a log read in this way. One decision of the CS1 network took 82,818 CPU cycles, 0.49 ms at 168 MHz.
