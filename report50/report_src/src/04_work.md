@@ -32,7 +32,7 @@ The five processes are listed in [@tbl:proc]. Each is named by its control-theor
 On every process three controllers are compared:
 
 1. Classical PID: one PID with constant gains. On CS1–CS3 it is the published tuning rule for unstable processes [@kaya] with the lowest ISE on that process. No published rule exists for the nonlinear SIMO processes CS4 and CS5, so there it is a conventional PID (b = 1) with constant gains tuned offline on the step test. It needs no network and is simulated with the edge latency of 0.584 ms.
-2. Proposed edge-deployed RL-PID: the deployed agent of the process running on the STM32F407, simulated with the measured edge latency of 0.584 ms ([@sec:edge]).
+2. Proposed edge-deployed RL-PID: the deployed agent of the process running on the STM32F407, simulated with the measured edge latency of 0.584 ms ([@sec:edgeres]).
 3. Computer-based RL-PID: the same agent running on a normal computer and connected over a USB link with the typical 16 ms delay (assumed) plus the measured computation time and operating-system jitter ([@sec:edgeconcept]). On CS5, where the edge agent cannot cope with this delay, a separate agent trained with the delay is used ([@sec:cs5]).
 
 The results tables give the four step-test metrics and the peak deviation and IAE after a disturbance step. The bar charts show the same six numbers for the three controllers, one panel per metric, and the response figures show (a) the setpoint step and (b) the disturbance.

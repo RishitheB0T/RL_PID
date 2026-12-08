@@ -1,6 +1,6 @@
 # Results and Discussion {#sec:results}
 
-Chapter 4 compared the three controllers on each process separately. This chapter draws the results together: setpoint tracking, disturbance rejection, the computation time and loop latency of edge and computer-based execution, and how the agent adapts its gains. It ends with a discussion and the limitations of the work.
+Chapter 4 compared the three controllers on each process separately. This chapter draws the results together: setpoint tracking, disturbance rejection, the results of the edge deployment on the microcontroller, the computation time and loop latency of edge and computer-based execution, and how the agent adapts its gains. It ends with a discussion and the limitations of the work.
 
 ## Setpoint tracking {#sec:track}
 
@@ -11,6 +11,35 @@ The improvement grows with the difficulty of the process. The largest reductions
 ## Disturbance rejection {#sec:distres}
 
 Disturbance rejection is where the classical PID is stronger. The RL-PID rejects a disturbance better only on CS1 (IAE after the disturbance 0.0092 against 0.0174). On CS2–CS5 the peak deviation after the disturbance is similar for both controllers or somewhat larger for the RL-PID, but the classical PID returns to the setpoint faster, with a lower IAE after the disturbance on all four processes. The reason is the training: the agents were trained and validated only on setpoint changes, never on disturbances, so they learned to keep a gentle integral action near the setpoint, which is good for tracking but slow at removing a constant disturbance. Adding disturbance steps to training is the most direct way to remove this weakness, and is part of the future work ([@sec:future]).
+
+## Results of the edge deployment on the STM32F407 {#sec:edgeres}
+
+[@fig:liveloop] shows a live log of the CS1 agent running on the chip, read from its RAM over the debug link. At start-up the chip runs the step test of every deployed agent; [@tbl:chip4] shows that the results on the chip are the same as in Python.
+
+![Live loop on the STM32, read from the chip's RAM over the debug link: setpoint, output and control input (CS1 agent)](figures/stm32_live_loop.png){#fig:liveloop width=60%}
+
+| Process | Step test on the chip (OS / ISE) | Python |
+|---|---|---|
+| CS1 (first-order unstable) | 15.1 % / 0.106 | same |
+| CS2 (first-order unstable with time delay) | 83.2 % / 1.214 | same |
+| CS3 (lead–lag) | 25.1 % / 1.122 | same |
+| CS4 (SIMO, translational) | 0.0 % / 1.812 | same |
+
+: On-chip start-up step tests {#tbl:chip4}
+
+The measured timing and size are given in [@tbl:timing]. One decision of the CS1 network took 82,818 CPU cycles, 0.49 ms at 168 MHz, in the single-agent firmware, and 555–584 µs in the final firmware with four agents. With all four agents the firmware uses 109 KB of the 1 MB flash and 32 KB of RAM; each network is about 4,600 numbers (75 KB of flash for all four). The processor is busy for only about a quarter of the time, and no sample was lost.
+
+| Measurement on the board (4 Dec 2026) | Value |
+|---|---|
+| One network decision, single-agent firmware (CS1) | 82,818 cycles = 0.49 ms |
+| One network decision, four-agent firmware | 555–584 µs (93,000–98,000 cycles at 168 MHz) |
+| CPU busy with the active process at real time | about 22–26 % |
+| Slowest sample / lost samples | about 1.1 ms / none |
+| Firmware size with all four agents | 109 KB flash (of 1 MB), 32 KB RAM |
+
+: Measured timing and size on the STM32F407 {#tbl:timing}
+
+CS5 was added after the board measurements. Its network has the same size as the CS4 network (3 → 64 → 64 → 4), so its decision time on the chip is expected to be the same; this is an estimate and is labelled as such wherever it is used.
 
 ## Computation time {#sec:compute}
 

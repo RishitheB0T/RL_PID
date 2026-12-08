@@ -163,32 +163,9 @@ The network runs in single precision, as it was trained, on the chip's floating-
 
 ### Running on the chip and reading the results
 
-On this board the ST-LINK's virtual serial port is not wired to the STM32's USART pins [@um1472], so a plain serial link would need a separate USB-to-serial adapter. Instead, the firmware writes its step-test results, its timing and a log of the live loop into a block of RAM, and the normal computer reads that block over the ST-LINK debug link (Serial Wire Debug, SWD) while the program keeps running. [@fig:liveloop] is a log read in this way. One decision of the CS1 network took 82,818 CPU cycles, 0.49 ms at 168 MHz.
+On this board the ST-LINK's virtual serial port is not wired to the STM32's USART pins [@um1472], so a plain serial link would need a separate USB-to-serial adapter. Instead, the firmware writes its step-test results, its timing and a log of the live loop into a block of RAM, and the normal computer reads that block over the ST-LINK debug link (Serial Wire Debug, SWD) while the program keeps running. The decision time of the network is measured on the chip with the processor's cycle counter.
 
-![Live loop on the STM32, read from the chip's RAM over the debug link: setpoint, output and control input (CS1 agent)](figures/stm32_live_loop.png){#fig:liveloop width=60%}
-
-The final firmware holds the agents of CS1–CS4 together. Each network is about 4,600 numbers (75 KB of flash for all four), and each process has a record of about 1 KB holding its state, PID memory, gains and live metrics, so switching between processes is instant. The processes are simulated on the chip with the same equations as in Python, paced by the 1 ms SysTick hardware timer at each process's own sample time, so the whole loop (sense → decide → act) runs on the microcontroller with no normal computer timing inside it. Commands such as a new setpoint, a disturbance or a switch to the classical PID are passed through a small mailbox in RAM. At start-up the chip runs the step test of every agent ([@tbl:chip4]); the measured timing and size are given in [@tbl:timing].
-
-| Process | Step test on the chip (OS / ISE) | Python |
-|---|---|---|
-| CS1 (first-order unstable) | 15.1 % / 0.106 | same |
-| CS2 (first-order unstable with time delay) | 83.2 % / 1.214 | same |
-| CS3 (lead–lag) | 25.1 % / 1.122 | same |
-| CS4 (SIMO, translational) | 0.0 % / 1.812 | same |
-
-: On-chip start-up step tests {#tbl:chip4}
-
-| Measurement on the board (4 Dec 2026) | Value |
-|---|---|
-| One network decision, single-agent firmware (CS1) | 82,818 cycles = 0.49 ms |
-| One network decision, four-agent firmware | 555–584 µs (93,000–98,000 cycles at 168 MHz) |
-| CPU busy with the active process at real time | about 22–26 % |
-| Slowest sample / lost samples | about 1.1 ms / none |
-| Firmware size with all four agents | 109 KB flash (of 1 MB), 32 KB RAM |
-
-: Measured timing and size on the STM32F407 {#tbl:timing}
-
-CS5 was added after the board measurements. Its network has the same size as the CS4 network (3 → 64 → 64 → 4), so its decision time on the chip is expected to be the same; this is an estimate and is labelled as such wherever it is used.
+The final firmware holds the agents of CS1–CS4 together. Each process has a record of about 1 KB holding its state, PID memory, gains and live metrics, so switching between processes is instant. The processes are simulated on the chip with the same equations as in Python, paced by the 1 ms SysTick hardware timer at each process's own sample time, so the whole loop (sense → decide → act) runs on the microcontroller with no normal computer timing inside it. Commands such as a new setpoint, a disturbance or a switch to the classical PID are passed through a small mailbox in RAM. At start-up the chip runs the step test of every agent and stores the results. The results of the deployment are given in [@sec:edgeres].
 
 ## Edge versus normal computer-based deployment {#sec:edgeconcept}
 
