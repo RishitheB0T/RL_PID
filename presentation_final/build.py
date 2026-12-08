@@ -423,17 +423,18 @@ PROCS = [
 ]
 SV = {'cs1': 'The RL-PID rises as fast as the classical PID with less overshoot and settles in half the time; its control input is no larger.', 'cs2': 'The classical PID oscillates for about 10 s and its input swings hard; the RL-PID damps the response after one overshoot.', 'cs3': 'The classical PID overshoots to 2.3 and its input swings between about +80 and −90; the RL-PID uses about half the input and settles quickly.', 'cs4': 'The edge RL-PID reaches 5° with no overshoot; with a 16 ms link the computer loop oscillates and the force switches between its ±10 N limits.', 'cs5': 'The edge RL-PID settles fastest; even with a best-case 2 ms link the computer loop keeps oscillating.'}
 for cid, ttl, tu, rows, notes in PROCS:
-    s = new_slide(ttl, "Model, then the three controllers on this process; lower is better for every measure.")
+    # slide 1: model and servo response (the metrics are read from this response)
+    s = new_slide(ttl, "Model and servo response; the metrics on the next slide are measured from this response.")
     path = f"{FIG}/{cid}_eq.png"; iw, ih = Image.open(path).size
-    eh = 0.72 if ih < 200 else (1.25 if cid == "cs4" else 1.05); ew = min(11.5, eh * iw / ih); eh = ew * ih / iw
+    eh = 0.72 if ih < 200 else (1.15 if cid == "cs4" else 1.0); ew = min(11.5, eh * iw / ih); eh = ew * ih / iw
     s.shapes.add_picture(path, Inches(0.9 + (11.5 - ew) / 2), Inches(1.25), Inches(ew), Inches(eh))
-    fy = 1.25 + eh + 0.15
-    end = figure(s, f"{cid}_bars.png", f"{cid.upper()}: the three controllers on each metric (step test and disturbance)", 0.7, fy, 11.9, 3.15 if eh < 1 else 2.75, cap_h=0.45)
-    body(s, notes, y=end + 0.05, h=7.0 - end - 0.05, size=17, space=2)
-    s.notes_slide.notes_text_frame.text = " ".join(notes)
-    s = new_slide(f"{cid.upper()}: Servo Response", "Setpoint step: output and control input of the three controllers.")
-    end = figure(s, f"servo_{cid}.png", f"{cid.upper()}: servo response to a setpoint step, (a) output and (b) control input", 0.6, 1.3, 12.1, 4.6, cap_h=0.45)
-    body(s, [SV[cid]], y=end + 0.05, h=7.0 - end - 0.05, size=18, space=2)
+    fy = 1.25 + eh + 0.1
+    end = figure(s, f"servo_{cid}.png", f"{cid.upper()}: servo response to a setpoint step, (a) output and (b) control input", 0.6, fy, 12.1, 6.55 - fy - 0.4 - 0.45, cap_h=0.4)
+    body(s, [SV[cid]], y=end, h=7.05 - end, size=17, space=0)
+    # slide 2: measured performance
+    s = new_slide(f"{cid.upper()}: Performance Measures", "Measured from the servo response and from the disturbance test; lower is better.")
+    end = figure(s, f"{cid}_bars.png", f"{cid.upper()}: the three controllers on each metric (step test and disturbance)", 0.6, 1.35, 12.1, 3.4, cap_h=0.45)
+    body(s, notes, y=end + 0.1, h=7.0 - end - 0.1, size=18, space=3)
 
 # =====================================================================
 # Results & discussion
