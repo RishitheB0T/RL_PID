@@ -263,12 +263,15 @@ body(s, [
 s = new_slide("Motivation and Objective",
     "Fixed gains cannot adapt, the gain must be real, and the controller must run where the process is.")
 body(s, [
-    "**Motivation:** fixed gains are a compromise away from their operating point; on an unstable process this can cost the whole run, and a computer-based loop adds link delay and jitter",
+    "**Motivation:**",
+    (1, "Fixed gains cannot adapt: a PID tuned for one point is a compromise elsewhere, and on an unstable process a poor compromise makes the output run away"),
+    (1, "The improvement must be real: an RL agent must beat a properly tuned classical PID from published rules, over several trained agents"),
+    (1, "The controller must run where the process is: on a normal computer the link adds delay and jitter to the loop; an edge device removes the link but has little memory and computing power"),
     "**Objectives:**",
-    (1, "Design and train an RL agent (based on m-PPO) that re-tunes a PID online and tracks better than classical PID on five unstable processes"),
-    (1, "Deploy it on an STM32F407 microcontroller in real time, matching the simulation"),
-    (1, "Compare the edge-deployed RL-PID with the computer-based RL-PID and the classical PID"),
-], size=20)
+    (1, "Design and train an RL agent, based on m-PPO, that re-tunes a PID online and tracks better than the classical PID on five unstable processes"),
+    (1, "Deploy the trained agent on a low-cost STM32F407 microcontroller, running in real time with results identical to the simulation"),
+    (1, "Compare the edge-deployed RL-PID with the computer-based RL-PID and the classical PID in computation time, loop latency, tracking and disturbance rejection"),
+], size=20, space=4)
 
 # =====================================================================
 # Methodology
