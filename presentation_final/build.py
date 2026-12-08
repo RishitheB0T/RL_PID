@@ -217,13 +217,15 @@ for p in list(tp.text_frame.paragraphs):
 # Introduction
 # =====================================================================
 s = new_slide("Introduction",
-    "A PID has three knobs set once; an unstable process runs away if they are wrong. We let a trained agent re-tune them and run it on a chip beside the plant.")
+    "This project builds an RL agent that re-tunes a PID online for unstable processes and runs it on a low-cost microcontroller.")
 body(s, [
-    f"A **PID controller** keeps an output at its setpoint with three gains, normally tuned once and left fixed {c('astrom')}",
-    f"On an **open-loop unstable process** the output runs away on its own; published rules give one fixed set of gains for one model {c('kaya')}",
-    f"**Reinforcement learning:** an agent learns by trial and error on a simulation; our guide's m-PPO re-tunes a PID online for unstable processes {c('shuprajhaa')}",
-    f"**Edge deployment:** run the controller on a microcontroller beside the plant {c('shi_edge')}, so no communication link, whose delay and jitter can destabilise a loop {c('zhang_ncs')}, sits inside the loop",
-    f"Small networks can run on microcontrollers {c('tflm')}; here the agent runs in C on an **STM32F407** (168 MHz)",
+    "**Problem:** a PID with fixed gains is a compromise; on an open-loop unstable process a poor choice can make the output run away",
+    f"**Our idea:** a reinforcement learning agent, based on our guide's m-PPO method {c('shuprajhaa')}, re-chooses the PID gains every two samples while the process runs",
+    "**What we did:**",
+    (1, "Trained the agent with PPO on five unstable processes, from a first-order process to two nonlinear SIMO processes"),
+    (1, "Deployed the trained agent in C on an STM32F407 microcontroller (edge device) beside the process"),
+    (1, "Compared the proposed edge-deployed RL-PID with the same agent on a normal computer and with the classical PID"),
+    "**Outcome:** lower overshoot and faster settling than the classical PID on all five processes, under 0.6 ms per decision on the chip",
 ], size=20)
 
 # =====================================================================
