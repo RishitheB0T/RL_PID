@@ -421,6 +421,7 @@ PROCS = [
       "16 ms link is longer than the 10 ms sample: the loop loses control; an agent retrained for 16 ms is ~11× worse in ISE and falls under the disturbance",
       "Even a best-case 2 ms link triples the overshoot and doubles the ISE"]),
 ]
+SV = {'cs1': 'The RL-PID rises as fast as the classical PID with less overshoot and settles in half the time; its control input is no larger.', 'cs2': 'The classical PID oscillates for about 10 s and its input swings hard; the RL-PID damps the response after one overshoot.', 'cs3': 'The classical PID overshoots to 2.3 and its input swings between about +80 and −90; the RL-PID uses about half the input and settles quickly.', 'cs4': 'The edge RL-PID reaches 5° with no overshoot; with a 16 ms link the computer loop oscillates and the force switches between its ±10 N limits.', 'cs5': 'The edge RL-PID settles fastest; even with a best-case 2 ms link the computer loop keeps oscillating.'}
 for cid, ttl, tu, rows, notes in PROCS:
     s = new_slide(ttl, "Model, then the three controllers on this process; lower is better for every measure.")
     path = f"{FIG}/{cid}_eq.png"; iw, ih = Image.open(path).size
@@ -430,20 +431,13 @@ for cid, ttl, tu, rows, notes in PROCS:
     end = figure(s, f"{cid}_bars.png", f"{cid.upper()}: the three controllers on each metric (step test and disturbance)", 0.7, fy, 11.9, 3.15 if eh < 1 else 2.75, cap_h=0.45)
     body(s, notes, y=end + 0.05, h=7.0 - end - 0.05, size=17, space=2)
     s.notes_slide.notes_text_frame.text = " ".join(notes)
+    s = new_slide(f"{cid.upper()}: Servo Response", "Setpoint step: output and control input of the three controllers.")
+    end = figure(s, f"servo_{cid}.png", f"{cid.upper()}: servo response to a setpoint step, (a) output and (b) control input", 0.6, 1.3, 12.1, 4.6, cap_h=0.45)
+    body(s, [SV[cid]], y=end + 0.05, h=7.0 - end - 0.05, size=18, space=2)
 
 # =====================================================================
 # Results & discussion
 # =====================================================================
-s = new_slide("Results & Discussion: Servo Responses (CS1–CS3)",
-    "Setpoint step: output and control input of the three controllers.")
-figure(s, "servo_cs123.png", "Servo response to a setpoint step, CS1–CS3: output (top) and control input (bottom)", 0.6, 1.3, 12.1, 5.1, cap_h=0.45)
-s.notes_slide.notes_text_frame.text = "The proposed RL-PID rises as fast as the classical PID with less overshoot; on CS2 and CS3 the classical PID oscillates and its control input swings much harder. With a 16 ms link the computer-based RL-PID is close to the edge one on these slower processes."
-
-s = new_slide("Results & Discussion: Servo Responses (CS4, CS5)",
-    "On the fast SIMO processes the link delay makes the computer-based loop oscillate.")
-figure(s, "servo_cs45.png", "Servo response to a setpoint step, CS4 and CS5: output (top) and control input (bottom)", 1.6, 1.3, 10.1, 5.1, cap_h=0.45)
-s.notes_slide.notes_text_frame.text = "On CS4 the edge RL-PID reaches 5 degrees with no overshoot while the 16 ms computer loop oscillates with the force switching between its limits. On CS5 the edge RL-PID settles fastest; even a best-case 2 ms link leaves a sustained oscillation."
-
 s = new_slide("Results & Discussion: Edge Deployment on the STM32F407")
 table(s, "On-chip start-up step tests", [
     ["Process", "On chip (OS / ISE)", "Python"],
