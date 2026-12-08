@@ -23,7 +23,8 @@ for kind, num, text in meta["items"]:
         key = ("F:" if kind == "fig" else "T:") + num; pat = ("Fig. " if kind == "fig" else "Table ") + num + ":"
     else:
         key = "H:" + text; pat = norm(text)[:60]
-    i = next((i for i in range(body0, n) if pat in T[i]), None)
+    rx = re.compile(r"(?<![\d.])" + re.escape(pat))
+    i = next((i for i in range(body0, n) if rx.search(T[i])), None)
     if i is None: missing.append(key); continue
     pages[key] = str(i - body0 + 1)
 json.dump(pages, open("build_md/pages.json", "w"), indent=0)

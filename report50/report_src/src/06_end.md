@@ -2,13 +2,14 @@
 
 ## Conclusion
 
-This project reproduced the RL-tuned PID of our guide, Dr. Shuprajhaa T., and co-authors [@shuprajhaa], improved it through a sequence of measured design decisions, applied it to five open-loop unstable processes, deployed it on a microcontroller, and compared the edge deployment with running the same controller on a normal computer. The main conclusions are:
+This project designed an RL-tuned PID controller for open-loop unstable processes, based on the m-PPO method of our guide, Dr. Shuprajhaa T., and co-authors [@shuprajhaa], deployed it on a low-cost microcontroller, and compared the proposed edge-deployed RL-PID with the same controller on a normal computer and with the classical PID. The main conclusions are:
 
-1. **The RL-tuned PID beats classical PID on every process.** Relative to classical PID it reduces the overshoot by 25–81 %, the settling time by 14–50 %, the ISE by 3–63 % and the IAE by 9–52 % across the five processes. On the three first-order processes it meets every target fixed before training: it beats every published tuning rule for unstable processes on all four metrics, and the reference agent on all four metrics (with about ten times lower ISE on the lead–lag process).
-2. **The method carries over to nonlinear SIMO processes.** With a setpoint-weight output and training on randomly changed processes, the agent cuts the overshoot of the classical PID from 15.9 % to 3.1 % on the translational SIMO process and from 28.1 % to 7.1 % on the rotary SIMO process, which was trained with a single run and no change to the learning code.
-3. **The result is robust.** The agent has the lowest median and 90th-percentile ISE in a 200-process Monte Carlo study on each first-order process, never ran away, and on CS2 and CS3 moves the actuator much less than the classical PID.
-4. **The controller fits a low-cost microcontroller.** All four deployed agents run together on an STM32F407 (109 KB of flash, 32 KB of RAM), reproduce the Python results exactly, and need 0.56–0.58 ms per decision, at most 6 % of the shortest sample time.
-5. **Edge deployment gives a better loop than a normal computer.** A normal computer computes one decision 3–5 times faster, but a normal computer-based loop adds a link delay and operating-system jitter: its loop latency is 4–28 times that of the edge loop. On the slow first-order processes this costs little, but on the fast SIMO processes the normal computer-based loop doubles the tracking error, multiplies the disturbance error by up to 9, or loses the process altogether, while the edge loop keeps every process at its designed performance.
+1. The proposed RL-PID tracks setpoints better than the classical PID on every process. On the five processes it lowers the overshoot (26.2 % to 15.7 % on the first-order unstable process, 177 % to 83 % with time delay, 134 % to 25 % on the lead–lag process, 16.9 % to 0 % and 29.7 % to 9.3 % on the two SIMO processes) and settles 19–50 % faster. The ISE falls by 19–65 % on the first-order processes and by 1–12 % on the SIMO processes, where the actuator limit sets the error.
+2. The method carries over to nonlinear SIMO processes. With a setpoint-weight output and training on randomly changed processes, the same recipe works on both the translational and the rotary SIMO process, the latter with a single training run and no change to the learning code.
+3. The agent is robust to model changes. In 200-process Monte Carlo studies it has the lowest median and 90th-percentile ISE on each first-order process and never ran away, and on the translational SIMO process it has the lower ISE in all 49 cells of a grid of process changes.
+4. The classical PID rejects load disturbances faster on four of the five processes, because the agents were trained only on setpoint changes. This is the main weakness of the proposed controller.
+5. The controller fits a low-cost microcontroller. Four agents run together on an STM32F407 (109 KB of flash, 32 KB of RAM), reproduce the Python results exactly and need 0.56–0.58 ms per decision, at most 6 % of the shortest sample time.
+6. Edge deployment gives a better loop than a normal computer. A normal computer computes one decision 3–5 times faster, but its loop latency with a USB link is 4–28 times that of the edge loop. On the slow first-order processes this costs little; on the fast SIMO processes the computer-based RL-PID with a typical link oscillates or loses control, while the edge-deployed RL-PID keeps every process at its designed performance.
 
 ## Scope for future work {#sec:future}
 
@@ -42,7 +43,7 @@ All code is in the project repository. Each command is run from the project fold
 | `stress_test.py` / `pendulum_stress.py` | operating envelope and Monte Carlo |
 | `stm32\verify_on_pc.py cs1 improved_v6b_seed2` | C code against Python |
 | `stm32\multi\build.bat`, `flash.bat`, `bridge\bridge.py` | build, flash and connect the four-agent firmware |
-| `report50/edge_pc.py`, `report50/pid_vs_rl.py`, `report50/figs.py` | edge-versus-computer study, five-process comparison and their figures |
+| `report50/edge_pc.py`, `report50/classical_runs.py`, `report50/figs2.py` | edge-versus-computer study, classical PID runs and the per-process figures |
 
 : Commands to reproduce the results {#tbl:cmds}
 

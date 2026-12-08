@@ -8,8 +8,8 @@ FILES = ["00_front", "01_intro", "02_motivation", "03_design", "04_work", "05_re
 src = {f: open(f"src/{f}.md", encoding="utf-8").read() for f in FILES}
 
 # ---------- data placeholders
-E = json.load(open("../edge_pc.json")); P = json.load(open("../pid_vs_rl.json"))
-IMP = json.load(open("../improvement.json"))
+E = json.load(open("/home/user/work/edge_pc.json")); P = json.load(open("/home/user/work/pid_vs_rl.json"))
+IMP = json.load(open("/home/user/work/improvement.json"))
 IDS = ["cs1", "cs2", "cs3", "cs4", "cs5"]
 NAMES = ["CS1 (FOUP)", "CS2 (FOUPTD)", "CS3 (lead–lag)", "CS4 (SIMO, transl.)", "CS5 (SIMO, rotary)"]
 fill = {}
@@ -34,7 +34,7 @@ def dst(c, n):
 fill["TRACK"] = "\n".join(f"| {nm} | {trk(c, 'edge')} | {trk(c, 'pc_usb_fast')} | {trk(c, 'pc_usb_ftdi')} |" for c, nm in zip(IDS, NAMES))
 fill["DIST"] = "\n".join(f"| {nm} | {dst(c, 'edge')} | {dst(c, 'pc_usb_fast')} | {dst(c, 'pc_usb_ftdi')} |" for c, nm in zip(IDS, NAMES))
 j = E["jitter_ms"]; fill["JM"] = f"{j['median']:.2f}"; fill["JP"] = f"{j['p99']:.2f}"; fill["JX"] = f"{j['max']:.1f}"
-g = json.load(open("../../results/cs5_fixed_gains.json"))
+g = json.load(open("/home/user/repo/results/cs5_fixed_gains.json"))
 c5 = P["cs5"]["ctrl"]
 fp, f2 = g["best_fixed_pid"], g["best_fixed_2dof"]
 fill["CS5PID"] = f"{fp['Kp']:.3f} / {fp['tau_i']:.2f} / {fp['tau_d']:.3f}"
@@ -44,7 +44,7 @@ fill["CS5PIDM"] = f"{m1[0]:.1f} % / {m1[1]:.2f} s / {m1[2]:.3f} / {m1[3]:.3f}"
 fill["CS5PID2M"] = f"{m2[0]:.1f} % / {m2[1]:.2f} s / {m2[2]:.3f} / {m2[3]:.3f}"
 fill["CS5MIN"] = "16"
 import csv
-vr = list(csv.DictReader(open("../../runs/cs5/improved_v7b_seed0/validation.csv")))
+vr = list(csv.DictReader(open("/home/user/repo/runs/cs5/improved_v7b_seed0/validation.csv")))
 sc = [float(r["score"]) for r in vr]; i = sc.index(min(sc))
 fill["CS5CURVE"] = (f"the best score, {sc[i]:.3f} (about {100 * (1 - sc[i]):.0f} % better than the anchor on the validation tests), "
                     f"was reached at {int(vr[i]['steps']):,} steps. Later checkpoints scored worse and drifted above 1 towards the end, "

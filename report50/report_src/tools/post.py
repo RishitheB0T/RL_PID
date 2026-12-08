@@ -103,6 +103,7 @@ for t in d.tables:
             tcPr.append(el("w:vAlign", **{"w:val": "center"}))
             for p in c.paragraphs:
                 pf = p.paragraph_format; pf.space_after = Pt(1); pf.space_before = Pt(1); pf.line_spacing = 1.1
+                if len(t.rows) <= 15 and ri < len(t.rows) - 1: pf.keep_with_next = True
                 pf.alignment = WD_ALIGN_PARAGRAPH.CENTER if ri == 0 else WD_ALIGN_PARAGRAPH.LEFT
                 for r in p.runs:
                     r.font.size = Pt(10.5); r.font.name = "Times New Roman"
