@@ -405,15 +405,16 @@ PROCS = [
 ]
 for cid, ttl, tu, rows, notes in PROCS:
     s = new_slide(ttl, "Model, then the three controllers on this process; lower is better for every measure.")
-    textbox(s, 0.9, 1.25, 3.0, 0.4, "Process model:", size=20, align=PP_ALIGN.LEFT, bold=True)
     path = f"{FIG}/{cid}_eq.png"; iw, ih = Image.open(path).size
-    eh = 0.85 if ih < 200 else (1.6 if cid == "cs4" else 1.35); ew = min(11.5, eh * iw / ih); eh = ew * ih / iw
-    s.shapes.add_picture(path, Inches(0.9 + (11.5 - ew) / 2), Inches(1.7), Inches(ew), Inches(eh))
-    ty = 1.7 + eh + 0.15
+    eh = 0.72 if ih < 200 else (1.25 if cid == "cs4" else 1.05); ew = min(11.5, eh * iw / ih); eh = ew * ih / iw
+    s.shapes.add_picture(path, Inches(0.9 + (11.5 - ew) / 2), Inches(1.25), Inches(ew), Inches(eh))
+    ty = 1.25 + eh + 0.05
     table(s, f"{cid.upper()}: step-test and disturbance results",
           [["Controller", "OS (%)", f"tₛ ({tu})", "ISE", "IAE", "Peak after dist.", "IAE after dist."]] + rows,
-          0.9, ty, [4.2, 1.15, 1.35, 1.1, 1.1, 1.6, 1.6], size=16, row_h=0.38)
-    body(s, notes, y=ty + 0.5 + 4 * 0.38 + 0.15, h=6.95 - (ty + 0.5 + 4 * 0.38 + 0.15), size=18, space=3)
+          0.9, ty, [4.2, 1.15, 1.35, 1.1, 1.1, 1.6, 1.6], size=14, row_h=0.31, cap_size=18)
+    fy = ty + 0.5 + 4 * 0.31 + 0.1
+    figure(s, f"{cid}_bars.png", f"{cid.upper()}: the three controllers on each metric", 0.9, fy, 11.5, 7.0 - fy - 0.42, cap_h=0.4)
+    s.notes_slide.notes_text_frame.text = " ".join(notes)
 
 # =====================================================================
 # Results & discussion
