@@ -314,6 +314,19 @@ body(s, [
     "Exploration noise only in training; deployed actor is deterministic",
 ], x=8.7, y=1.4, w=4.1, h=5.3, size=20)
 
+s = new_slide("Methodology: The PPO Algorithm",
+    "PPO makes good actions more likely, but clips each update so the policy never moves too far at once.")
+path = f"{FIG}/ppo_eq.png"; iw, ih = Image.open(path).size
+ew = 6.6; eh = ew * ih / iw
+s.shapes.add_picture(path, Inches(0.7), Inches(1.45), Inches(ew), Inches(eh))
+body(s, [
+    f"Actor πθ chooses the gain sliders; critic Vφ predicts future reward {c('schulman')}",
+    "Advantage Â: how much better the action was than the critic expected (γ = 0.99, λ = 0.95)",
+    "Ratio ρ: how far the new policy has moved from the old one",
+    "Clip with ε = 0.2: no reward for moving an action's probability by more than 20 %, so training stays stable",
+    "One iteration: collect 2,048 steps → compute Â → 10 epochs, mini-batches of 64 → repeat to 1 M steps",
+], x=7.5, y=1.35, w=5.4, h=5.6, size=17, space=4)
+
 s = new_slide("Methodology: PPO Training and Validation",
     "Collect 2,048 steps, update in 10 passes with clipping, repeat; keep the checkpoint that is best on separate validation tests.")
 figure(s, "training_loop.png", "Training loop of the agent (PPO, Stable-Baselines3)", 0.9, 1.3, 6.4, 2.6)
