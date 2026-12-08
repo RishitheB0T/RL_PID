@@ -434,6 +434,16 @@ for cid, ttl, tu, rows, notes in PROCS:
 # =====================================================================
 # Results & discussion
 # =====================================================================
+s = new_slide("Results & Discussion: Servo Responses (CS1–CS3)",
+    "Setpoint step: output and control input of the three controllers.")
+figure(s, "servo_cs123.png", "Servo response to a setpoint step, CS1–CS3: output (top) and control input (bottom)", 0.6, 1.3, 12.1, 5.1, cap_h=0.45)
+s.notes_slide.notes_text_frame.text = "The proposed RL-PID rises as fast as the classical PID with less overshoot; on CS2 and CS3 the classical PID oscillates and its control input swings much harder. With a 16 ms link the computer-based RL-PID is close to the edge one on these slower processes."
+
+s = new_slide("Results & Discussion: Servo Responses (CS4, CS5)",
+    "On the fast SIMO processes the link delay makes the computer-based loop oscillate.")
+figure(s, "servo_cs45.png", "Servo response to a setpoint step, CS4 and CS5: output (top) and control input (bottom)", 1.6, 1.3, 10.1, 5.1, cap_h=0.45)
+s.notes_slide.notes_text_frame.text = "On CS4 the edge RL-PID reaches 5 degrees with no overshoot while the 16 ms computer loop oscillates with the force switching between its limits. On CS5 the edge RL-PID settles fastest; even a best-case 2 ms link leaves a sustained oscillation."
+
 s = new_slide("Results & Discussion: Edge Deployment on the STM32F407")
 table(s, "On-chip start-up step tests", [
     ["Process", "On chip (OS / ISE)", "Python"],
