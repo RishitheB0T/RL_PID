@@ -12,14 +12,16 @@ A learned controller is only useful in practice if it can run where the process 
 
 ## Open-loop unstable processes
 
-A first-order process is described by
+A process is open-loop unstable when its output keeps moving away from its operating point, even if the input is held constant, unless a controller acts on it. In terms of its transfer function
 
-$$\frac{dy}{dt} = a\,y + K\,u \quad\Longleftrightarrow\quad G(s) = \frac{K}{s - a}$$ {#eq:first}
+$$G(s) = \frac{N(s)}{D(s)}, \qquad D(p) = 0 \;\;\mathrm{and}\;\; \operatorname{Re}(p) > 0 \;\;\mathrm{for\ at\ least\ one\ pole}\ p$$ {#eq:unstable}
 
-If *a* is positive, the output grows like e^at^ on its own: the pole of G(s) lies in the right half of the s-plane and the process is open-loop unstable [@ogata]. For a = 1 the output doubles every ln 2 / a ≈ 0.69 s if nothing acts on it. Two features make such processes difficult to control:
+at least one pole lies in the right half of the s-plane, so a small deviation grows like e^pt^ on its own [@ogata]. Examples in industry and in the laboratory include exothermic chemical reactors at some operating points, magnetic levitation systems and mechanical systems that must be balanced. Such processes are difficult to control for several reasons:
 
-- A minimum gain is needed. With proportional control u = −Kp·y, the closed loop of [@eq:first] becomes dy/dt = (a − K·Kp)·y, which is stable only if K·Kp > a.
-- Time delay is dangerous. If the input reaches the process only after a delay, too high a gain causes growing oscillation. With an unstable pole *and* a delay, the controller is squeezed between a minimum and a maximum gain ([@sec:cs2] derives this window).
+- Feedback is needed just to keep the output bounded. The controller gain must be large enough to move every unstable pole into the left half of the s-plane, so there is a minimum gain below which the loop cannot work at all.
+- Time delay is dangerous. If the input reaches the process only after a delay, too high a gain causes growing oscillation. With an unstable pole and a delay, the controller is squeezed between a minimum and a maximum gain ([@sec:cs2] works out this window for one of our processes).
+- The actuator is limited. If the control input saturates while the output is moving away, the controller can lose the process for good, which is not possible on a stable process.
+- A mistake ends the run. On a stable process a poorly tuned loop is only slow or oscillatory; on an unstable process it can run away, so every tuning method, including a learning one, must avoid gain choices that lose the process.
 
 Mechanical systems that must be balanced, such as an upright pendulum driven by a cart or by a rotating arm, are unstable too, and in addition they are nonlinear and have more than one moving part driven by a single actuator. We call them single-input multi-output (SIMO) processes: one motor input, but two coupled motions (the drive and the pendulum).
 
@@ -43,4 +45,4 @@ The price is limited resources. A microcontroller has a clock of tens to a few h
 
 ## Organisation of the report
 
-Chapter 2 reviews the literature and states the motivation and objectives. Chapter 3 presents the methodology: the PID controller, the design of the RL-tuned PID and its actor–critic network, the performance metrics, the deployment of the trained agent on the edge device, the edge-versus-computer comparison method and our modifications to the m-PPO method. Chapter 4 presents the five processes one by one; each section gives the process model, its classical PID, the training of its agent and the full comparison of the proposed edge-deployed RL-PID, the computer-based RL-PID and the classical PID on that process. Chapter 5 discusses the results: setpoint tracking, disturbance rejection, computation time, loop latency and how the agent adapts its gains. Chapter 6 concludes the report and gives the scope for future work.
+Chapter 2 reviews the literature and states the motivation and objectives. Chapter 3 presents the methodology: the PID controller, the design of the RL-tuned PID and its actor–critic network, the performance metrics, the deployment of the trained agent on the edge device, the edge-versus-computer comparison method and our modifications to the m-PPO method. Chapter 4 presents the results and discussion. It first gives, for each of the five processes, the process model, its classical PID, the training of its agent and the full comparison of the proposed edge-deployed RL-PID, the computer-based RL-PID and the classical PID, and then discusses the overall results: setpoint tracking, disturbance rejection, the edge deployment, computation time, loop latency and how the agent adapts its gains. Chapter 5 concludes the report and gives the scope for future work.

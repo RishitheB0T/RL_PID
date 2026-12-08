@@ -1,6 +1,6 @@
-# Experiment and Analysis {#sec:work}
+# Results and Discussion {#sec:work}
 
-This chapter presents the five processes one at a time. Each section is complete in itself: it gives the process model, its classical PID, the training of its RL agent, and the comparison of the three controllers on that process, followed by its robustness tests and a discussion.
+This chapter presents and discusses the results. It first takes the five processes one at a time. Each of these sections is complete in itself: it gives the process model, its classical PID, the training of its RL agent and the comparison of the three controllers on that process, followed by its robustness tests and a discussion. The later sections draw the results together: setpoint tracking, disturbance rejection, the edge deployment on the microcontroller, computation time and loop latency, the online gain adaptation of the agent on all five processes, and an overall discussion with the limitations of the work.
 
 ## Experimental set-up and the three controllers {#sec:setup}
 
@@ -41,7 +41,11 @@ The results tables give the four step-test metrics and the peak deviation and IA
 
 ### Process model
 
-The controller is digital and holds its output constant over each sample (a zero-order hold). For a first-order process the exact solution over one sample of length T follows from [@eq:first] [@franklin]:
+CS1 is a first-order unstable process, described by
+
+$$\frac{dy}{dt} = a\,y + K\,u \quad\Longleftrightarrow\quad G(s) = \frac{K}{s - a}, \qquad a > 0$$ {#eq:first}
+
+Its pole s = a lies in the right half of the s-plane. With proportional control u = −Kp·y the closed loop becomes dy/dt = (a − K·Kp)·y, which is stable only if K·Kp > a: the minimum gain of an unstable process. The controller is digital and holds its output constant over each sample (a zero-order hold). The exact solution of [@eq:first] over one sample of length T is [@franklin]:
 
 $$y[k+1] = A\,y[k] + B\,u[k], \qquad A = e^{aT}, \quad B = \frac{K\,(e^{aT} - 1)}{a}$$ {#eq:zoh}
 

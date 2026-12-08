@@ -74,9 +74,38 @@ Separate networks were used, as is the default in Stable-Baselines3 for PPO, so 
 
 ![Actor–critic structure of the agent. The actor maps the normalised observation to the sliders, which the anchor mapping turns into PID gains; the critic estimates the value V(s) and is used only during training](figures/actor_critic.png){#fig:ac width=96%}
 
+### The PPO algorithm {#sec:ppoalgo}
+
+PPO [@schulman] belongs to the family of policy-gradient methods: it changes the actor's network weights θ directly, in the direction that makes good actions more likely. The actor is a policy π~θ~(a | s), which for a state s gives a Gaussian distribution over the actions a (here the sliders of the PID gains); the critic V~φ~(s), with weights φ, estimates the total discounted reward that can still be collected from state s.
+
+After a batch of experience has been collected, PPO first measures, for every stored step t, how much better the chosen action turned out than the critic expected. The one-step surprise is the temporal-difference error, and the advantage Â~t~ adds these surprises over the following steps with a decaying weight (generalised advantage estimation [@gae]):
+
+$$\delta_t = r_t + \gamma\,V_\phi(s_{t+1}) - V_\phi(s_t), \qquad \hat{A}_t = \sum_{l=0}^{\infty} (\gamma\lambda)^l\,\delta_{t+l}$$ {#eq:gae}
+
+Here γ = 0.99 is the discount factor and λ = 0.95 controls how far ahead the advantage looks. A positive Â~t~ means the action was better than expected.
+
+The actor is then updated. The ratio between the probability of the stored action under the new policy and under the policy that collected the data measures how far the update has moved:
+
+$$\rho_t(\theta) = \frac{\pi_\theta(a_t \mid s_t)}{\pi_{\theta_\text{old}}(a_t \mid s_t)}$$ {#eq:ratio}
+
+A plain policy-gradient method would maximise ρ~t~ Â~t~, which can move the policy so far in one update that the agent forgets what it has learned. PPO instead maximises the clipped objective
+
+$$L^{\text{CLIP}}(\theta) = \hat{\mathbb{E}}_t\!\left[\min\!\left(\rho_t(\theta)\,\hat{A}_t,\; \operatorname{clip}\!\left(\rho_t(\theta),\,1-\epsilon,\,1+\epsilon\right)\hat{A}_t\right)\right]$$ {#eq:clip}
+
+with ε = 0.2. Once the probability of an action has grown (or shrunk) by more than 20 %, the clipped term stops rewarding further change, so each update stays close to the old policy. This is the idea of trust region methods [@trpo] in a form that needs only ordinary gradient steps. The critic is trained at the same time to predict the observed returns, and the two are combined in one loss that is minimised with the Adam optimiser:
+
+$$L(\theta,\phi) = -L^{\text{CLIP}}(\theta) + c_1\,\hat{\mathbb{E}}_t\!\left[\left(V_\phi(s_t) - \hat{R}_t\right)^2\right] - c_2\,\hat{\mathbb{E}}_t\!\left[\mathcal{H}\!\left(\pi_\theta(\cdot \mid s_t)\right)\right]$$ {#eq:ppoloss}
+
+where R̂~t~ = Â~t~ + V~φ~(s~t~) is the return target, c~1~ = 0.5 weights the critic error, and the entropy term 𝓗 with c~2~ = 0 (no extra exploration bonus, the Stable-Baselines3 default) is kept only for completeness. One PPO iteration, as used in this project, is:
+
+1. Run the current actor in the simulated loop for 2,048 agent steps and store every state, action, reward and the critic's value.
+2. Compute the advantages Â~t~ with [@eq:gae] and the return targets R̂~t~.
+3. Repeat 10 times: shuffle the stored steps, split them into mini-batches of 64, and for each mini-batch take one gradient step on [@eq:ppoloss] (gradients clipped to a norm of 0.5).
+4. Discard the stored data, set θ~old~ = θ, and start the next iteration, until 1,000,000 steps have been used.
+
 ### PPO training
 
-The agent is trained with PPO [@schulman] from Stable-Baselines3 [@raffin] ([@fig:train]). One training episode is a warm-up at setpoint 0 followed by three random setpoints, each held for 200 samples (100 on CS5). The simulated environment (process, PID and reward) runs with the current actor for 2,048 agent steps and stores every observation, action and reward. The critic's estimates are then used to compute, for every stored step, the advantage: how much better the action turned out than the critic expected. The actor is updated so that actions with a positive advantage become more likely, but PPO clips the update so that the new policy cannot move far from the old one in one step, which keeps training stable. The stored data are used for 10 passes in mini-batches of 64, after which they are discarded and a new batch is collected. The settings are given in [@tbl:env] and [@tbl:ppo].
+The agent is trained with PPO [@schulman] from Stable-Baselines3 [@raffin] ([@fig:train]). One training episode is a warm-up at setpoint 0 followed by three random setpoints, each held for 200 samples (100 on CS5). Each iteration follows the algorithm of [@sec:ppoalgo]. The settings are given in [@tbl:env] and [@tbl:ppo].
 
 ![Training loop of the agent](figures/training_loop.png){#fig:train width=80%}
 
