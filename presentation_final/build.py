@@ -479,12 +479,11 @@ textbox(s, 0.9, 1.4, 11.5, 5.4, [
 ], size=20, align=PP_ALIGN.JUSTIFY)
 
 s = new_slide("Future Scope")
-body(s, [
-    "Connect the STM32 to a real unstable laboratory plant and measure the link instead of assuming it",
-    "Add disturbances, downward steps and a range of delays to training",
-    "Setpoint weight b on CS1–CS3; more seeds and on-board timing for CS5",
-    "Fixed-point or pruned networks for cheaper microcontrollers; several loops from one chip",
-])
+textbox(s, 0.9, 1.5, 11.5, 5.3, [
+    "The edge-deployed controller can be tested on a real unstable laboratory plant instead of a simulated one, so that its behaviour, and the benefit of running at the edge, can be confirmed under real measurement noise and real communication links. Training the agent on a wider range of conditions, such as disturbances and changing process delays, could also improve how it handles disturbances.",
+    "",
+    "The method can be extended to more complex and multi-loop processes, and the trained networks can be made smaller and faster so that they fit even cheaper microcontrollers or industrial controllers. In the longer term, one low-cost edge device could tune and run several control loops of a plant at once.",
+], size=20, align=PP_ALIGN.JUSTIFY)
 # =====================================================================
 # References (IEEE, numbered by first appearance in this deck)
 # =====================================================================
